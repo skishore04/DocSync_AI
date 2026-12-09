@@ -1,0 +1,351 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --scrollbar-track: #f1f5f9;
+    --scrollbar-thumb: #cbd5e1;
+    --scrollbar-thumb-hover: #94a3b8;
+    --grid-dot: rgba(79, 70, 229, 0.08);
+    --grid-line: rgba(15, 23, 42, 0.045);
+  }
+
+  html.dark {
+    --scrollbar-track: #09090b;
+    --scrollbar-thumb: #27272a;
+    --scrollbar-thumb-hover: #3f3f46;
+    --grid-dot: rgba(129, 140, 248, 0.12);
+    --grid-line: rgba(255, 255, 255, 0.035);
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-zinc-100 font-sans antialiased;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+  }
+}
+
+@layer utilities {
+  .bg-dot-matrix {
+    background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  .bg-subtle-grid {
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .surface-card {
+    @apply bg-white dark:bg-[#111116] border border-slate-200/90 dark:border-zinc-800/85 shadow-card-light dark:shadow-card-dark transition-all duration-200;
+  }
+
+  .surface-subcard {
+    @apply bg-slate-50/95 dark:bg-[#09090b]/90 border border-slate-200/80 dark:border-zinc-800/80 transition-colors duration-200;
+  }
+
+  .interactive-lift {
+    @apply transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:hover:border-zinc-700/90;
+  }
+
+  .btn-press {
+    @apply active:scale-[0.98] transition-transform duration-150;
+  }
+
+  .input-field {
+    @apply w-full px-3.5 py-2 rounded-xl bg-white dark:bg-[#09090b] border border-slate-200 dark:border-zinc-800 text-sm text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 dark:focus:border-indigo-400 transition-all;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in-up,
+  .animate-fade-in,
+  .animate-scale-in,
+  .animate-slide-in-right,
+  .animate-flow-pulse {
+    animation: none !important;
+  }
+}
+
+.diff-viewer-shell pre {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
+  font-size: 12.5px !important;
+  line-height: 1.6 !important;
+}
+
+.diff-viewer-shell table {
+  border-collapse: collapse;
+}
+
+/* Rendered Markdown documentation preview */
+.doc-prose {
+  @apply text-sm text-slate-700 dark:text-zinc-300 leading-relaxed space-y-4;
+}
+.doc-prose h1 {
+  @apply text-2xl font-bold tracking-tight text-slate-900 dark:text-white pb-2.5 border-b border-slate-200 dark:border-zinc-800;
+}
+.doc-prose h2 {
+  @apply text-lg font-semibold tracking-tight text-slate-900 dark:text-white pt-3;
+}
+.doc-prose h3,
+.doc-prose h4 {
+  @apply text-base font-semibold text-slate-800 dark:text-zinc-100 pt-1.5;
+}
+.doc-prose p {
+  @apply my-2.5;
+}
+.doc-prose a {
+  @apply text-indigo-600 dark:text-indigo-400 hover:underline;
+}
+.doc-prose ul {
+  @apply list-disc pl-5 space-y-1.5;
+}
+.doc-prose ol {
+  @apply list-decimal pl-5 space-y-1.5;
+}
+.doc-prose code {
+  @apply px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800/90 text-indigo-700 dark:text-indigo-300 font-mono text-[12px] border border-slate-200/80 dark:border-zinc-700/70;
+}
+.doc-prose pre {
+  @apply rounded-xl overflow-x-auto border border-slate-200 dark:border-zinc-800 bg-slate-950 text-zinc-100 p-4 font-mono text-xs leading-relaxed my-3;
+}
+.doc-prose pre code {
+  @apply bg-transparent border-0 text-inherit p-0;
+}
+.doc-prose blockquote {
+  @apply border-l-2 border-indigo-500 pl-4 py-1 text-slate-600 dark:text-zinc-400 italic bg-indigo-50/40 dark:bg-indigo-500/5 rounded-r-lg;
+}
+.doc-prose table {
+  @apply w-full border-collapse text-xs my-3;
+}
+.doc-prose th,
+.doc-prose td {
+  @apply border border-slate-200 dark:border-zinc-800 px-3 py-2 text-left;
+}
+.doc-prose th {
+  @apply bg-slate-100 dark:bg-zinc-900 font-semibold text-slate-800 dark:text-zinc-200;
+}
+.doc-prose hr {
+  @apply border-slate-200 dark:border-zinc-800 my-5;
+}
+
+/* Realistic A4 PDF Print Preview Canvas (always light paper surface) */
+.doc-studio-paper {
+  color: #0f172a;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.doc-studio-paper h1 {
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: #09090b;
+  margin: 0 0 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1.5px solid #cbd5e1;
+}
+.doc-studio-paper h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 1.35rem 0 0.5rem;
+}
+.doc-studio-paper h3,
+.doc-studio-paper h4 {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 1rem 0 0.4rem;
+}
+.doc-studio-paper p,
+.doc-studio-paper li {
+  color: #1e293b;
+  margin: 0.4rem 0;
+}
+.doc-studio-paper ul {
+  list-style: disc;
+  padding-left: 1.4rem;
+  margin: 0.5rem 0;
+}
+.doc-studio-paper ol {
+  list-style: decimal;
+  padding-left: 1.4rem;
+  margin: 0.5rem 0;
+}
+.doc-studio-paper a {
+  color: #4338ca;
+  text-decoration: underline;
+}
+.doc-studio-paper code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.85em;
+  background: #f1f5f9;
+  color: #3730a3;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.doc-studio-paper pre {
+  background: #0f172a;
+  color: #e2e8f0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  margin: 0.85rem 0;
+}
+.doc-studio-paper pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+.doc-studio-paper blockquote {
+  margin: 0.8rem 0;
+  padding: 8px 14px;
+  border-left: 3px solid #4f46e5;
+  background: #f8fafc;
+  color: #475569;
+  font-style: italic;
+}
+.doc-studio-paper table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.85rem 0;
+  font-size: 11.5px;
+}
+.doc-studio-paper th,
+.doc-studio-paper td {
+  border: 1px solid #cbd5e1;
+  padding: 6px 9px;
+  text-align: left;
+}
+.doc-studio-paper th {
+  background: #f1f5f9;
+  font-weight: 600;
+  color: #0f172a;
+}
+.doc-studio-paper hr {
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+  margin: 1.25rem 0;
+}
+
+/* Microsoft Word (.docx) Document Canvas */
+.doc-studio-word {
+  color: #1f2937;
+  font-family: 'Segoe UI', Calibri, 'Inter', sans-serif;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.doc-studio-word h1 {
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: #1e3a8a;
+  margin: 0 0 0.75rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 2px solid #dbeafe;
+}
+.doc-studio-word h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #1d4ed8;
+  margin: 1.3rem 0 0.5rem;
+}
+.doc-studio-word h3,
+.doc-studio-word h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1e40af;
+  margin: 1rem 0 0.35rem;
+}
+.doc-studio-word p,
+.doc-studio-word li {
+  color: #1f2937;
+  margin: 0.4rem 0;
+}
+.doc-studio-word ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+  margin: 0.5rem 0;
+}
+.doc-studio-word ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+  margin: 0.5rem 0;
+}
+.doc-studio-word a {
+  color: #2563eb;
+  text-decoration: underline;
+}
+.doc-studio-word code {
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 0.88em;
+  background: #eff6ff;
+  color: #1e40af;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.doc-studio-word pre {
+  background: #f1f5f9;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid #4f46e5;
+  padding: 12px 14px;
+  border-radius: 4px;
+  overflow-x: auto;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0.85rem 0;
+}
+.doc-studio-word pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+.doc-studio-word blockquote {
+  margin: 0.8rem 0;
+  padding: 8px 14px;
+  border-left: 3px solid #2563eb;
+  background: #f8fafc;
+  color: #475569;
+}
+.doc-studio-word table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.9rem 0;
+  font-size: 12px;
+}
+.doc-studio-word th,
+.doc-studio-word td {
+  border: 1px solid #94a3b8;
+  padding: 7px 10px;
+  text-align: left;
+}
+.doc-studio-word th {
+  background: #eff6ff;
+  font-weight: 600;
+  color: #1e3a8a;
+}
+.doc-studio-word hr {
+  border: 0;
+  border-top: 1px solid #cbd5e1;
+  margin: 1.25rem 0;
+}
