@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>skishore04/DocSync_AI — Project Documentation</title>
+    <style>
+      :root {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #4f46e5;
+        --code-bg: #0f172a;
+        --code-text: #e2e8f0;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 32px 16px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+        line-height: 1.65;
+      }
+      .container {
+        max-width: 920px;
+        margin: 0 auto;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 40px 44px;
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+      }
+      .meta-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        align-items: center;
+        padding-bottom: 18px;
+        margin-bottom: 26px;
+        border-bottom: 1px solid var(--border);
+        font-size: 12px;
+        color: var(--muted);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+      .meta-pill {
+        background: #eef2ff;
+        color: var(--accent);
+        border: 1px solid #c7d2fe;
+        padding: 3px 9px;
+        border-radius: 9999px;
+        font-weight: 600;
+      }
+      h1, h2, h3, h4 { color: #09090b; line-height: 1.3; margin-top: 1.6em; margin-bottom: 0.6em; }
+      h1 { font-size: 2rem; margin-top: 0; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+      h2 { font-size: 1.35rem; scroll-margin-top: 1rem; }
+      h2:target, h3:target, h4:target { text-decoration: underline; text-underline-offset: 4px; }
+      h3 { font-size: 1.1rem; }
+      p { margin: 0.85em 0; color: #1e293b; }
+      a { color: var(--accent); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      ul, ol { padding-left: 1.5rem; margin: 0.8em 0; }
+      li { margin: 0.35em 0; color: #1e293b; }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.875em;
+        background: #f1f5f9;
+        color: #3730a3;
+        padding: 2px 6px;
+        border-radius: 6px;
+      }
+      .code-block {
+        margin: 1.2em 0;
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--code-bg);
+        border: 1px solid #1e293b;
+      }
+      .code-lang {
+        padding: 6px 14px;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #94a3b8;
+        background: #1e293b;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .code-block pre {
+        margin: 0;
+        padding: 14px 16px;
+        overflow-x: auto;
+        color: var(--code-text);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      .code-block code {
+        background: transparent;
+        color: inherit;
+        padding: 0;
+      }
+      blockquote {
+        margin: 1em 0;
+        padding: 10px 16px;
+        border-left: 3px solid var(--accent);
+        background: #f8fafc;
+        color: var(--muted);
+        border-radius: 0 8px 8px 0;
+      }
+      .table-wrap { overflow-x: auto; margin: 1.2em 0; }
+      table { width: 100%; border-collapse: collapse; font-size: 14px; }
+      th, td { border: 1px solid var(--border); padding: 9px 12px; text-align: left; }
+      th { background: #f8fafc; font-weight: 600; }
+      hr { border: 0; border-top: 1px solid var(--border); margin: 2em 0; }
+      @media print {
+        body { background: #ffffff; padding: 0; }
+        .container { border: none; box-shadow: none; padding: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <div class="meta-bar">
+        <span class="meta-pill">DocSync AI</span>
+        <span>Repo: skishore04/DocSync_AI</span>
+        <span>Branch: main</span>
+        <span>Commit: fae059f</span>
+        <span>Source: documentations/PROJECT_DOCS.md</span>
+        <span>Generated: 2026-12-10T04:58:22.307Z</span>
+      </div>
+      <h1>DocSync_AI — Project documentation</h1>
+<h2 id="project-overview">Project overview</h2>
+<p>DocSync AI is a full-stack documentation automation platform engineered around a zero-data-retention, stateless architecture where GitHub serves as the single source of truth. The system addresses the ubiquitous engineering challenge of documentation drift, wherein codebases evolve rapidly while accompanying documentation grows stale, inaccurate, or missing altogether. DocSync AI automatically intercepts repository activity—such as push events, pull requests, or manual simulation triggers—filters out non-functional noise, scrubs sensitive secrets from payload diffs, evaluates documentation drift using an AI analysis pipeline powered by Google Gemini or OpenAI, and opens reviewable GitHub Pull Requests containing both diffable Markdown (<code>documentations/PROJECT_DOCS.md</code>) and sanitized standalone HTML (<code>documentations/PROJECT_DOCS.html</code>).</p>
+<p>The platform interacts with multiple actors and external services. Developers and maintainers authenticate via the React frontend dashboard (<code>client/src/App.jsx</code>), configure their repositories (<code>server/routes/repos.js</code>), and provide personal access tokens or LLM API keys (<code>server/routes/auth.js</code>). GitHub interacts with the backend by dispatching cryptographically signed webhook events (<code>server/routes/webhooks.js</code>), which are verified using HMAC SHA-256 signatures (<code>server/utils/crypto.js</code>). The backend coordinates asynchronous tasks using BullMQ and Redis (<code>server/queues/docSyncQueue.js</code>), while background workers (<code>server/workers/docSyncWorker.js</code>) fetch repository contents, evaluate diffs, and interact with the GitHub REST API (<code>server/services/githubService.js</code>).</p>
+<p>DocSync AI&#39;s major capabilities are strictly bounded by its zero-retention philosophy: the platform never stores source code, repository file contents, or generated documentation in its MongoDB database. Instead, database models like <code>SyncJob</code> (<code>server/models/SyncJob.js</code>) store only pipeline execution metadata, status pointers, and GitHub Pull Request numbers. The frontend provides a comprehensive workspace where teams can inspect live side-by-side GitHub diffs, edit Markdown directly onto open PR branches, preview documentation across HTML, A4 print PDF, and Microsoft Word (<code>.docx</code>) formats, and squash-merge Pull Requests in a single click.</p>
+<p>To illustrate the entire lifecycle, consider the following concrete end-to-end example: A developer pushes a commit adding a new Express.js billing route to an active repository (<code>acme/billing-api</code>). GitHub fires a <code>push</code> webhook to <code>POST /api/webhooks/github</code>. The webhook handler verifies the <code>X-Hub-Signature-256</code> header, checks delivery deduplication cache in Redis, and enqueues a <code>COMMIT_SYNC</code> job into BullMQ. The background worker picks up the job, fetches the commit diff, filters out formatting and lockfile noise using <code>server/utils/noiseFilter.js</code>, scrubs any accidental API keys or connection strings using <code>server/utils/secretScrubber.js</code>, and sends the sanitized diff alongside the existing target document (<code>documentations/PROJECT_DOCS.md</code>) to the AI service (<code>server/services/aiService.js</code>). The AI engine computes a drift score, summarizes the changes, and generates updated Markdown. Finally, the worker creates a new branch (<code>docs/sync-rolling</code>), commits <code>documentations/PROJECT_DOCS.md</code> and its sibling HTML file <code>documentations/PROJECT_DOCS.html</code>, and opens a GitHub Pull Request with assigned CODEOWNERS reviewers.</p>
+<h2 id="contents">Contents</h2>
+<ul><li><a href="#project-overview">Project overview</a></li><li><a href="#core-concepts">Core concepts</a></li><li><a href="#how-the-project-is-built">How the project is built</a></li><li><a href="#system-architecture">System architecture</a></li><li><a href="#how-it-works-end-to-end">How it works end to end</a></li><li><a href="#data-and-state">Data and state</a></li><li><a href="#interfaces-and-integrations">Interfaces and integrations</a></li><li><a href="#design-decisions-and-behavior">Design decisions and behavior</a></li><li><a href="#implementation-map">Implementation map</a></li><li><a href="#source-coverage">Source coverage</a></li></ul>
+<h2 id="core-concepts">Core concepts</h2>
+<p>Building an accurate mental model of DocSync AI requires understanding its core project-specific terms, architectural actors, entity states, and persistence rules. Because the platform adheres strictly to a zero-data-retention model, understanding how state is distributed between GitHub, Redis, MongoDB, and ephemeral stores is essential.</p>
+<h3 id="architectural-entities-and-models">Architectural Entities and Models</h3>
+<p>The system revolves around three primary Mongoose data models defined in <code>server/models/</code>:</p>
+<ol><li><strong>User (<code>server/models/User.js</code>)</strong>: Represents an authenticated platform user. It stores user credentials (<code>passwordHash</code>), profile metadata, encrypted GitHub Personal Access Tokens (<code>githubAccessToken</code>), and optional encrypted LLM API keys (<code>geminiApiKey</code>, <code>openaiApiKey</code>). Sensitive tokens are protected at rest using AES-256-GCM encryption (<code>server/utils/crypto.js</code>).</li><li><strong>Repository (<code>server/models/Repository.js</code>)</strong>: Represents a connected GitHub repository linked to a specific user (<code>userId</code>). It tracks <code>owner</code>, <code>repoName</code>, <code>defaultBranch</code>, <code>targetDocPath</code> (defaulting to <code>documentations/PROJECT_DOCS.md</code>), and a unique cryptographically generated <code>webhookSecret</code> used for verifying incoming GitHub webhook payloads.</li><li><strong>SyncJob (<code>server/models/SyncJob.js</code>)</strong>: Represents a documentation synchronization pipeline execution. Crucially, <strong>SyncJob stores zero source code or document content</strong>. It records pipeline metadata such as <code>repoId</code>, <code>jobType</code> (<code>INIT_DOCS</code> or <code>COMMIT_SYNC</code>), <code>status</code>, <code>commitSha</code>, <code>eventType</code>, <code>prNumber</code>, <code>driftScore</code>, <code>driftSummary</code>, and <code>assignedReviewers</code>.</li></ol>
+<div class="table-wrap"><table><thead><tr><th>Entity Model</th><th>Primary Purpose</th><th>Retained Data / State Boundaries</th></tr></thead><tbody><tr><td><code>User</code></td><td>Authentication &amp; credential management</td><td>Email, password hash, encrypted GitHub PAT &amp; AI API keys.</td></tr><tr><td><code>Repository</code></td><td>GitHub repository configuration</td><td>Owner, repo name, default branch, target doc path, webhook secret.</td></tr><tr><td><code>SyncJob</code></td><td>Asynchronous pipeline execution tracking</td><td>Status (<code>QUEUED</code>, <code>PROCESSING</code>, <code>PR_OPEN</code>, <code>MERGED</code>, <code>SKIPPED_NOISE</code>, <code>FAILED</code>), commit SHA, PR number, drift score, summary.</td></tr></tbody></table></div>
+<h3 id="pipeline-lifecycle-and-states">Pipeline Lifecycle and States</h3>
+<p>Sync jobs transition through distinct states governed by the worker and queue infrastructure:</p>
+<ul><li><strong>QUEUED</strong>: The job has been enqueued into BullMQ (<code>server/queues/docSyncQueue.js</code>) following a webhook event, manual retry, or simulation trigger.</li><li><strong>PROCESSING</strong>: The background worker (<code>server/workers/docSyncWorker.js</code>) has dequeued the task, fetched file diffs from GitHub, scrubbed secrets, and invoked the AI analysis service.</li><li><strong>PR_OPEN</strong>: The AI detected meaningful documentation drift (or initialized documentation), rendered the corresponding HTML file, and successfully opened or updated a GitHub Pull Request.</li><li><strong>MERGED</strong>: The Pull Request was squash-merged into the base branch, either via the GitHub UI or through the platform&#39;s one-click merge API (<code>server/routes/jobs.js</code> and <code>server/services/githubService.js</code>).</li><li><strong>SKIPPED_NOISE</strong>: The incoming commit contained only non-functional changes (such as lockfiles, static assets, test files, or whitespace adjustments evaluated by <code>server/utils/noiseFilter.js</code>), terminating the pipeline early without opening a redundant PR.</li><li><strong>FAILED</strong>: An unrecoverable error occurred during GitHub API calls, LLM generation, or database operations, triggering BullMQ exponential backoff retries up to configured limits.</li></ul>
+<h3 id="security-and-stateless-boundaries">Security and Stateless Boundaries</h3>
+<p>DocSync AI enforces strict security invariants across all operations. The <strong>Secret Scrubber</strong> (<code>server/utils/secretScrubber.js</code>) inspects all file patches and content strings before they are transmitted to external LLMs (Google Gemini or OpenAI). It automatically detects and masks GitHub PATs, API keys, AWS keys, JWTs, private PEM keys, and sensitive <code>.env</code> key-value assignments, replacing them with <code>[REDACTED_SECRET]</code> placeholders. Concurrently, the <strong>Noise Filter</strong> (<code>server/utils/noiseFilter.js</code>) inspects file paths and diff patches to eliminate lockfiles (<code>package-lock.json</code>, <code>yarn.lock</code>), stylesheets (<code>.css</code>), binary assets, and unit test suites from triggering unnecessary documentation updates.</p>
+<h2 id="how-the-project-is-built">How the project is built</h2>
+<p>DocSync AI is structured as a full-stack monorepository comprising a Node.js/Express backend API, a BullMQ background worker system, and a React/Vite single-page application dashboard. The project uses ES modules (<code>type: &quot;module&quot;</code>) across server and client packages, with a root <code>package.json</code> coordinating setup, development scripts, and production builds.</p>
+<h3 id="directory-organization-and-module-mapping">Directory Organization and Module Mapping</h3>
+<p>The codebase is partitioned into distinct server and client hierarchies, mapping concrete responsibilities to specific source files:</p>
+<div class="table-wrap"><table><thead><tr><th>Directory / Path</th><th>Primary Responsibility</th><th>Key Implementation Symbols</th></tr></thead><tbody><tr><td><code>server/index.js</code></td><td>Backend entry point and graceful shutdown manager</td><td><code>startServer()</code>, <code>shutdown()</code></td></tr><tr><td><code>server/app.js</code></td><td>Express application factory, middleware wiring, and route mounting</td><td><code>createApp()</code></td></tr><tr><td><code>server/routes/</code></td><td>HTTP endpoint handlers for authentication, repositories, jobs, and webhooks</td><td><code>authRoutes</code>, <code>repoRoutes</code>, <code>jobRoutes</code>, <code>githubWebhookHandler</code>, <code>simulateRouter</code></td></tr><tr><td><code>server/models/</code></td><td>Mongoose schemas defining MongoDB data models and access rules</td><td><code>User</code>, <code>Repository</code>, <code>SyncJob</code></td></tr><tr><td><code>server/services/</code></td><td>External integrations for GitHub REST API, AI analysis, and provider fallbacks</td><td><code>createOctokitClient</code>, <code>analyzeDocDrift</code>, <code>analyzeInitialRepoDocs</code></td></tr><tr><td><code>server/queues/</code></td><td>BullMQ asynchronous job queue definition and connection management</td><td><code>getDocSyncQueue()</code>, <code>enqueueDocSyncJob()</code>, <code>DOC_SYNC_RATE_LIMITER</code></td></tr><tr><td><code>server/workers/</code></td><td>Background worker processing pipeline execution and Git operations</td><td><code>startDocSyncWorker()</code>, <code>stopDocSyncWorker()</code></td></tr><tr><td><code>server/utils/</code></td><td>Cryptographic utilities, secret scrubbers, noise filters, and documentation renderers</td><td><code>encryptSecret()</code>, <code>decryptSecret()</code>, <code>scrubSecrets()</code>, <code>filterMeaningfulFiles()</code>, <code>renderStandaloneDocsHtml()</code></td></tr><tr><td><code>client/src/App.jsx</code></td><td>React frontend route definitions and layout wrappers</td><td><code>ProtectedRoute</code>, <code>App</code></td></tr><tr><td><code>client/src/pages/</code></td><td>Frontend dashboard views for overview, repositories, inspector, settings, and onboarding</td><td><code>DashboardPage</code>, <code>RepositoriesPage</code>, <code>JobDetailPage</code>, <code>SettingsPage</code></td></tr><tr><td><code>client/src/utils/</code></td><td>Client-side export utilities and Markdown formatting helpers</td><td><code>exportDocToFormat()</code>, <code>renderSanitizedDocHtml()</code></td></tr></tbody></table></div>
+<h3 id="languages-frameworks-and-dependencies">Languages, Frameworks, and Dependencies</h3>
+<p>The backend relies on Node.js and Express (<code>server/package.json</code>), utilizing Mongoose (<code>^8.12.1</code>) for MongoDB interaction, ioredis and BullMQ (<code>^5.41.0</code>) for asynchronous task management, <code>@google/genai</code> (<code>^0.10.0</code>) alongside <code>@octokit/rest</code> (<code>^21.1.1</code>) for AI inference and GitHub operations, and Zod (<code>^3.24.2</code>) for runtime schema validation. The frontend (<code>client/package.json</code>) is built with React (<code>^18.3.1</code>), Vite (<code>^6.0.11</code>), Tailwind CSS (<code>^3.4.17</code>), React Router (<code>^6.28.2</code>), Axios (<code>^1.7.9</code>), marked (<code>^18.4.1</code>), DOMPurify (<code>^3.5.1</code>), and react-diff-viewer-continued (<code>^3.4.0</code>), along with document export libraries (<code>docx</code>, <code>html2pdf.js</code>, <code>file-saver</code>).</p>
+<h3 id="entry-points-and-initialization">Entry Points and Initialization</h3>
+<p>The backend execution begins at <code>server/index.js</code>, which imports <code>createApp</code> from <code>server/app.js</code>, connects to MongoDB via <code>connectDatabase()</code> (<code>server/config/db.js</code>), starts the Express HTTP listener on <code>PORT</code>, and conditionally initializes the background worker via <code>startDocSyncWorker()</code> (<code>server/workers/docSyncWorker.js</code>) if <code>RUN_WORKER_IN_PROCESS</code> is enabled. On the frontend, execution starts at <code>client/src/main.jsx</code>, mounting the root <code>App</code> component (<code>client/src/App.jsx</code>) which wraps authentication, theme, and toast contexts around a React Router DOM browser router.</p>
+<h2 id="system-architecture">System architecture</h2>
+<p>DocSync AI implements a zero-data-retention, stateless architecture where GitHub serves as the single source of truth. State is strictly segregated across persistent storage, ephemeral caches, and external version control.</p>
+<h3 id="runtime-components-and-boundaries">Runtime Components and Boundaries</h3>
+<p>The system comprises four primary runtime boundaries: the React Single-Page Application (SPA) running in the user&#39;s browser, the Express REST API server handling user interactions and webhooks, the BullMQ background worker pool processing documentation synchronization tasks asynchronously, and external managed stores (MongoDB and Redis) running via Docker Compose (<code>docker-compose.yml</code>).</p>
+<ul><li><strong>Synchronous Boundaries</strong>: Client HTTP requests to <code>/api/auth/*</code>, <code>/api/repos/*</code>, <code>/api/jobs/*</code>, and <code>/api/webhooks/*</code> are handled synchronously by Express route handlers, returning JSON responses or HTTP 202 Accepted status codes.</li><li><strong>Asynchronous Boundaries</strong>: Incoming GitHub webhook events (<code>server/routes/webhooks.js</code>) and manual simulation triggers are verified, recorded as metadata-only <code>SyncJob</code> documents in MongoDB, and enqueued into BullMQ (<code>server/queues/docSyncQueue.js</code>). Background workers (<code>server/workers/docSyncWorker.js</code>) poll the queue, interact with GitHub and Gemini/OpenAI APIs, and update job execution statuses asynchronously.</li><li><strong>State Boundaries</strong>: MongoDB stores zero source code or document content; it retains only user authentication profiles, repository configurations, and execution metadata (<code>SyncJob</code>). Redis provides delivery deduplication caches (<code>server/routes/webhooks.js</code>), ephemeral simulation document stores (<code>server/utils/ephemeralDocStore.js</code>), and BullMQ queue backing (<code>server/config/redis.js</code>).</li></ul>
+<h3 id="architecture-diagram">Architecture Diagram</h3>
+<div class="code-block"><div class="code-lang">text</div><pre><code class="language-text">+---------------------------------------------------------------------------------+
+| React Frontend Dashboard (client/src/App.jsx)                                   | 
+| - Axios Client (client/src/api/client.js)                                       | 
+| - Markdown &amp; Diff Viewers (client/src/components/)                              | 
++---------------------------------------------------------------------------------+
+         |                                                           |
+         | HTTP / REST (Bearer Auth)                                 | Simulation / SPA
+         v                                                           v
++---------------------------------+                 +-----------------------------+
+| Express API Server              |                 | Ephemeral Simulation Store  | 
+| (server/app.js)                 |                 | (server/utils/ephemeralDoc-| 
+| - Auth / Repos / Jobs / Webhooks|                 |  Store.js)                  | 
++---------------------------------+                 +-----------------------------+
+         |                                                                 ^
+         | Enqueue Job                                                     | Read/Write
+         v                                                                 |
++-------------------------------------------------------+                 |
+| BullMQ &amp; Redis Queue (server/queues/docSyncQueue.js)  |-----------------+
++-------------------------------------------------------+
+         |
+         | Dequeue / Process Task
+         v
++-------------------------------------------------------+
+| Background Worker (server/workers/docSyncWorker.js)   |
+| - Noise Filter (server/utils/noiseFilter.js)          |
+| - Secret Scrubber (server/utils/secretScrubber.js)    |
+| - AI Service (server/services/aiService.js)           |
+| - GitHub Service (server/services/githubService.js)   |
++-------------------------------------------------------+
+         |
+         +---&gt; GitHub REST API (@octokit/rest) [Single Source of Truth]
+         +---&gt; Google Gemini / OpenAI APIs
+         +---&gt; MongoDB (Metadata &amp; Job State via server/models/)</code></pre></div>
+<h2 id="how-it-works-end-to-end">How it works end to end</h2>
+<p>To understand the execution flow across the system, consider the concrete end-to-end lifecycle of a code push event triggering documentation synchronization.</p>
+<h3 id="1-trigger-and-webhook-verification">1. Trigger and Webhook Verification</h3>
+<p>A developer pushes commits to a connected repository (<code>acme/billing-api</code>). GitHub dispatches a <code>push</code> webhook payload to <code>POST /api/webhooks/github</code> (handled in <code>server/routes/webhooks.js</code>).</p>
+<ul><li>The webhook handler extracts the <code>X-Hub-Signature-256</code> header and <code>X-GitHub-Delivery</code> ID.</li><li>It queries Redis to verify delivery deduplication (<code>DELIVERY_TTL_SECONDS</code>).</li><li>It looks up the target repository in MongoDB (<code>server/models/Repository.js</code>) to retrieve the cryptographically generated <code>webhookSecret</code>.</li><li>It verifies the HMAC SHA-256 signature using <code>verifyGitHubSignature</code> (<code>server/utils/crypto.js</code>). If verification fails, the request is rejected with HTTP 401.</li></ul>
+<h3 id="2-job-enqueuing-and-metadata-recording">2. Job Enqueuing and Metadata Recording</h3>
+<p>Upon successful signature verification, the webhook route extracts commit metadata and creates a <code>SyncJob</code> document in MongoDB with status <code>QUEUED</code> and jobType <code>COMMIT_SYNC</code> (<code>server/models/SyncJob.js</code>). It then invokes <code>enqueueDocSyncJob</code> (<code>server/queues/docSyncQueue.js</code>), adding the task to BullMQ and returning an HTTP 202 Accepted response to GitHub.</p>
+<h3 id="3-worker-processing-and-file-filtering">3. Worker Processing and File Filtering</h3>
+<p>The background worker (<code>server/workers/docSyncWorker.js</code>) picks up the job from BullMQ, updating its status to <code>PROCESSING</code> in MongoDB.</p>
+<ul><li>The worker initializes an Octokit client (<code>server/services/githubService.js</code>) using the repository owner&#39;s decrypted personal access token (<code>server/utils/crypto.js</code>).</li><li>It fetches commit diff files or repository file trees.</li><li>It filters out non-functional noise (e.g., lockfiles like <code>package-lock.json</code>, stylesheets, binary assets, and test suites) using <code>filterMeaningfulFiles</code> (<code>server/utils/noiseFilter.js</code>). If no meaningful files remain, the job status transitions to <code>SKIPPED_NOISE</code> and execution terminates early.</li></ul>
+<h3 id="4-secret-scrubbing-and-ai-analysis">4. Secret Scrubbing and AI Analysis</h3>
+<p>For meaningful changes, the worker fetches the existing target document (e.g., <code>documentations/PROJECT_DOCS.md</code>) via <code>fetchTargetDocument</code> (<code>server/services/githubService.js</code>).</p>
+<ul><li>The file diffs and target documentation text are passed through <code>scrubSecrets</code> and <code>scrubFileEntries</code> (<code>server/utils/secretScrubber.js</code>), which mask API keys, database connection strings, JWTs, private keys, and sensitive environment variables with <code>[REDACTED_SECRET]</code> placeholders.</li><li>The scrubbed payload is sent to the AI service (<code>server/services/aiService.js</code>), which invokes Google Gemini (<code>@google/genai</code>) or falls back to OpenAI. The AI evaluates documentation drift, computing a numeric <code>driftScore</code> (0-100), a <code>driftSummary</code>, and an <code>updatedMarkdown</code> string matching <code>aiResponseSchema</code>.</li></ul>
+<h3 id="5-pull-request-creation-and-state-finalization">5. Pull Request Creation and State Finalization</h3>
+<p>The worker takes the AI-generated Markdown, derives the sibling HTML path (<code>server/utils/docRenderer.js</code>) to generate sanitized standalone HTML (<code>documentations/PROJECT_DOCS.html</code>), and interacts with GitHub (<code>server/services/githubService.js</code>):</p>
+<ul><li>It checks out or updates the rolling documentation branch (<code>docs/sync-rolling</code>).</li><li>It commits both <code>documentations/PROJECT_DOCS.md</code> and <code>documentations/PROJECT_DOCS.html</code>.</li><li>It opens or updates a GitHub Pull Request against the repository&#39;s default branch.</li><li>It parses <code>.github/CODEOWNERS</code> files using <code>parseCodeownersMatches</code> and assigns reviewers via <code>assignPullRequestReviewers</code>.</li><li>Finally, it updates the <code>SyncJob</code> document in MongoDB with status <code>PR_OPEN</code>, recording the <code>prNumber</code>, <code>driftScore</code>, and <code>driftSummary</code>.</li></ul>
+<h3 id="error-handling-retries-and-recovery">Error Handling, Retries, and Recovery</h3>
+<ul><li><strong>Retry Policy</strong>: BullMQ is configured with exponential backoff (<code>bullmqBackoffMs: 2000</code>) and up to 3 retry attempts (<code>bullmqAttempts: 3</code>) defined in <code>server/queues/docSyncQueue.js</code>.</li><li><strong>Validation Failures</strong>: Zod schemas (<code>server/middleware/errorHandler.js</code>) catch malformed API requests and return structured 400 JSON errors with issue details.</li><li><strong>Graceful Shutdown</strong>: The server and worker entry points (<code>server/index.js</code>, <code>server/workers/docSyncWorker.js</code>) listen for <code>SIGINT</code> and <code>SIGTERM</code> signals, ensuring active HTTP connections, BullMQ queues, Redis clients, and Mongoose database connections are closed cleanly before process termination.</li></ul>
+<h2 id="data-and-state">Data and state</h2>
+<p>DocSync AI operates under a strict <strong>Zero-Data-Retention</strong> architecture where GitHub serves as the single source of truth for all source code, file contents, and documentation. The platform&#39;s MongoDB database (<code>server/models/</code>) is strictly restricted to storing user authentication credentials, connected repository configurations, and execution metadata. No source files, code diffs, or generated Markdown documents are ever persisted in MongoDB.</p>
+<h3 id="information-lifecycle-and-schemas">Information Lifecycle and Schemas</h3>
+<ol><li><strong>User (<code>server/models/User.js</code>)</strong>: Captures account identity and configuration settings. Sensitive credentials—specifically <code>githubAccessToken</code>, <code>geminiApiKey</code>, and <code>openaiApiKey</code>—are encrypted at rest using AES-256-GCM (<code>server/utils/crypto.js</code>) with an authenticated tag before saving. Unencrypted plaintext tokens are never written to disk or database.</li><li><strong>Repository (<code>server/models/Repository.js</code>)</strong>: Associates a GitHub repository (<code>owner</code>, <code>repoName</code>, <code>defaultBranch</code>) with an owning <code>userId</code>. It defines the target documentation path (<code>targetDocPath</code>, defaulting to <code>documentations/PROJECT_DOCS.md</code>) and a cryptographically generated <code>webhookSecret</code> used to validate incoming GitHub webhook payloads.</li><li><strong>SyncJob (<code>server/models/SyncJob.js</code>)</strong>: Tracks asynchronous pipeline executions (<code>INIT_DOCS</code> or <code>COMMIT_SYNC</code>). Crucially, <code>SyncJob</code> contains <strong>zero source code or document content</strong>. It records pipeline telemetry: <code>repoId</code>, <code>deliveryId</code>, <code>commitSha</code>, <code>commitMessage</code>, <code>author</code>, <code>branch</code>, <code>eventType</code>, <code>status</code>, <code>prNumber</code>, <code>driftScore</code>, <code>driftSummary</code>, and <code>assignedReviewers</code>.</li></ol>
+<div class="table-wrap"><table><thead><tr><th>Data Entity</th><th>Consumed / Transformed Data</th><th>Stored Fields (MongoDB)</th><th>Ephemeral / Stateless Store</th></tr></thead><tbody><tr><td><code>User</code></td><td>Email, password, GitHub PAT, LLM keys</td><td><code>name</code>, <code>email</code>, <code>passwordHash</code>, <code>githubAccessToken</code>, <code>hasGithubToken</code>, <code>geminiApiKey</code>, <code>openaiApiKey</code></td><td>In-memory JWT session (<code>server/middleware/auth.js</code>)</td></tr><tr><td><code>Repository</code></td><td>Owner, repository name, target path</td><td><code>userId</code>, <code>owner</code>, <code>repoName</code>, <code>defaultBranch</code>, <code>webhookSecret</code>, <code>targetDocPath</code>, <code>isActive</code></td><td>None</td></tr><tr><td><code>SyncJob</code></td><td>Webhook payloads, git diffs, LLM analysis</td><td><code>repoId</code>, <code>jobType</code>, <code>deliveryId</code>, <code>commitSha</code>, <code>status</code>, <code>prNumber</code>, <code>driftScore</code>, <code>assignedReviewers</code></td><td>Redis queue / BullMQ job payloads (<code>server/queues/docSyncQueue.js</code>)</td></tr></tbody></table></div>
+<h3 id="concurrency-and-deduplication">Concurrency and Deduplication</h3>
+<p>Asynchronous tasks are managed via BullMQ (<code>server/queues/docSyncQueue.js</code>) running on Redis (<code>server/config/redis.js</code>). To prevent race conditions and redundant API calls during webhook bursts, incoming webhook handlers (<code>server/routes/webhooks.js</code>) enforce a 24-hour delivery deduplication cache (<code>DELIVERY_TTL_SECONDS = 86400</code>) backed by Redis. Worker concurrency is bounded by <code>WORKER_CONCURRENCY=3</code> and rate-limited by <code>DOC_SYNC_RATE_LIMITER</code> (maximum 15 jobs per 60 seconds) to protect GitHub and LLM API endpoints.</p>
+<h2 id="interfaces-and-integrations">Interfaces and integrations</h2>
+<p>DocSync AI exposes a RESTful API (<code>server/app.js</code>) consumed by the React single-page application (<code>client/src/App.jsx</code>), alongside a secure webhook ingestion endpoint for GitHub events and an AI integration layer.</p>
+<h3 id="public-boundaries-and-endpoints">Public Boundaries and Endpoints</h3>
+<ul><li><strong>Authentication (<code>server/routes/auth.js</code>)</strong>: <code>POST /api/auth/register</code>, <code>POST /api/auth/login</code>, <code>GET /api/auth/me</code>, <code>PUT /api/auth/profile</code>. Protected routes require a Bearer token (<code>server/middleware/auth.js</code>) verified against <code>env.jwtSecret</code>.</li><li><strong>Repositories (<code>server/routes/repos.js</code>)</strong>: <code>GET /api/repos</code>, <code>POST /api/repos</code>, <code>GET /api/repos/:id</code>, <code>PUT /api/repos/:id</code>, <code>DELETE /api/repos/:id</code>. Validates payloads using Zod schemas (<code>createRepoSchema</code>, <code>updateRepoSchema</code>).</li><li><strong>Sync Jobs (<code>server/routes/jobs.js</code>)</strong>: <code>GET /api/jobs</code>, <code>GET /api/jobs/:id</code>, <code>PUT /api/jobs/:id</code> (updates suggested doc), <code>POST /api/jobs/:id/merge-pr</code>, <code>POST /api/jobs/:id/retry</code>.</li><li><strong>Webhooks &amp; Simulation (<code>server/routes/webhooks.js</code>)</strong>: <code>POST /api/webhooks/github</code> and <code>POST /api/webhooks/simulate</code>. GitHub webhook requests are cryptographically verified using HMAC SHA-256 (<code>server/utils/crypto.js</code> <code>verifyGitHubSignature</code>) matching the <code>X-Hub-Signature-256</code> header against the repository&#39;s <code>webhookSecret</code>.</li></ul>
+<h3 id="integration-reference-table">Integration Reference Table</h3>
+<div class="table-wrap"><table><thead><tr><th>Integration Boundary</th><th>Protocol / Method</th><th>Authentication / Verification</th><th>Primary Purpose</th></tr></thead><tbody><tr><td>GitHub Webhooks</td><td><code>POST /api/webhooks/github</code></td><td><code>X-Hub-Signature-256</code> HMAC SHA-256</td><td>Ingests <code>push</code> and <code>pull_request</code> events to trigger doc sync jobs.</td></tr><tr><td>GitHub REST API</td><td>Octokit (<code>@octokit/rest</code>)</td><td>GitHub Personal Access Token (PAT)</td><td>Fetches commit trees, diffs, target docs; opens and merges PRs (<code>server/services/githubService.js</code>).</td></tr><tr><td>Google Gemini / OpenAI</td><td>HTTPS SDK (<code>@google/genai</code>)</td><td>API Key (<code>geminiApiKey</code> or <code>openaiApiKey</code>)</td><td>Analyzes documentation drift, computes scores, and generates updated Markdown (<code>server/services/aiService.js</code>).</td></tr><tr><td>Frontend Client (<code>client/</code>)</td><td>REST / JSON via Axios</td><td>Bearer Token in <code>Authorization</code> header</td><td>React dashboard for viewing jobs, diffs, markdown previews, and exports (<code>client/src/api/client.js</code>).</td></tr></tbody></table></div>
+<h2 id="design-decisions-and-behavior">Design decisions and behavior</h2>
+<h3 id="security-and-secret-scrubbing">Security and Secret Scrubbing</h3>
+<p>Because repositories frequently contain sensitive environment files or accidental secret leaks, DocSync AI passes all diffs and file contents through <code>server/utils/secretScrubber.js</code> before they reach any LLM provider. The scrubber intercepts and replaces API keys (<code>AIzaSyD</code>, <code>sk-proj-</code>), GitHub tokens (<code>ghp_</code>, <code>github_pat_</code>), PEM private keys (<code>-----BEGIN PRIVATE KEY-----</code>), database connection URIs (<code>mongodb+srv://</code>, <code>postgres://</code>), and sensitive <code>.env</code> key assignments with <code>[REDACTED_SECRET]</code> placeholders.</p>
+<h3 id="noise-filtering-and-token-optimization">Noise Filtering and Token Optimization</h3>
+<p>To prevent irrelevant code changes from triggering expensive LLM token consumption or false documentation drift, <code>server/utils/noiseFilter.js</code> drops non-functional noise files such as lockfiles (<code>package-lock.json</code>, <code>yarn.lock</code>), build outputs (<code>dist/</code>, <code>build/</code>), asset binaries (<code>.png</code>, <code>.svg</code>, <code>.ico</code>), compiled stylesheets (<code>.css</code>), and unit test suites (<code>.test.js</code>, <code>__tests__/</code>). Furthermore, patches consisting entirely of whitespace changes (<code>isWhitespaceOnlyPatch</code>) are filtered out early, resulting in <code>SKIPPED_NOISE</code> job statuses.</p>
+<h3 id="resilience-and-fallback-mechanisms">Resilience and Fallback Mechanisms</h3>
+<ul><li><strong>LLM Provider Fallback</strong>: <code>server/services/aiService.js</code> implements provider cascading. If Google Gemini fails or is unconfigured, the pipeline automatically falls back to OpenAI if an API key is available, or enters simulation mode (<code>ALLOW_DEMO_SIMULATIONS=true</code>) in test/demo environments.</li><li><strong>Ephemeral Document Cache</strong>: For simulated runs and pre-commit previews, <code>server/utils/ephemeralDocStore.js</code> caches original and suggested documentation states in Redis with a 1-hour TTL (with an in-memory <code>Map</code> fallback).</li></ul>
+<h2 id="implementation-map">Implementation map</h2>
+<p>To navigate, audit, or extend DocSync AI, consult the following key modules and test suites:</p>
+<ul><li><strong>Entry Points &amp; App Setup</strong>:</li><li><code>server/index.js</code>: Initializes database connections, starts the Express server, and registers graceful shutdown handlers (<code>SIGINT</code>, <code>SIGTERM</code>).</li><li><code>server/app.js</code>: Configures Express middleware (Helmet, CORS, rate limiting) and mounts API route routers.</li><li><strong>Core Services &amp; Business Logic</strong>:</li><li><code>server/services/aiService.js</code>: Interacts with Google Gemini and OpenAI APIs, enforcing Zod validation (<code>aiResponseSchema</code>) on LLM outputs.</li><li><code>server/services/githubService.js</code>: Manages Octokit operations including tree fetching, branch creation (<code>docs/sync-rolling</code>), PR opening, CODEOWNERS parsing (<code>parseCodeownersMatches</code>), and squash-merging.</li><li><code>server/workers/docSyncWorker.js</code>: BullMQ background worker processing <code>commit-sync</code> and <code>init-docs</code> jobs.</li><li><strong>Utilities &amp; Security</strong>:</li><li><code>server/utils/crypto.js</code>: Implements AES-256-GCM token encryption (<code>encryptSecret</code>, <code>decryptSecret</code>) and HMAC SHA-256 webhook verification (<code>verifyGitHubSignature</code>).</li><li><code>server/utils/secretScrubber.js</code>: Sanitizes diffs and file entries to prevent credential leakage.</li><li><code>server/utils/noiseFilter.js</code>: Identifies and filters out non-functional files and whitespace-only diffs.</li><li><code>server/utils/docRenderer.js</code>: Renders standalone sanitized HTML5 documents and derives sibling HTML paths (<code>deriveHtmlDocPath</code>).</li><li><strong>Testing Suites</strong> (<code>server/tests/</code>):</li><li><code>server/tests/aiService.test.js</code>: Verifies AI drift analysis and prompt sanitization.</li><li><code>server/tests/api.test.js</code>: Tests API endpoints, authentication boundaries, and error handlers.</li><li><code>server/tests/crypto.test.js</code>: Confirms round-trip AES encryption and webhook signature verification.</li><li><code>server/tests/noiseFilter.test.js</code>: Validates noise and whitespace filtering logic.</li><li><code>server/tests/secretScrubber.test.js</code>: Asserts comprehensive redaction of API keys, tokens, and URIs.</li><li><code>server/tests/workerAndWebhook.test.js</code>: Verifies GitHub signature checks, webhook processing, and job queuing.</li></ul>
+<h2 id="source-coverage">Source coverage</h2>
+<p>This documentation is based on 46 source files read at <a href="https://github.com/skishore04/DocSync_AI/tree/fae059f8af80095ebebf2febbf063db2499c8a49" target="_blank" rel="noopener noreferrer">fae059f8af80095ebebf2febbf063db2499c8a49</a>. The scan found 63 eligible paths and sampled their contents. Some files may be represented by excerpts.</p>
+    </main>
+  </body>
+</html>
