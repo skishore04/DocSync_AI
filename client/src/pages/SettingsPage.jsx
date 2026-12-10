@@ -1,561 +1,199 @@
-import { useCallback, useEffect, useState } from 'react';
-import {
-  CheckCircle2,
-  Cpu,
-  Eye,
-  EyeOff,
-  KeyRound,
-  Loader2,
-  Moon,
-  Palette,
-  Pencil,
-  RotateCcw,
-  Save,
-  Shield,
-  Sun,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { Cpu, Github, Loader2, Moon, Pencil, RotateCcw, Sun, Trash2, UserRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { healthApi } from '../api/client.js';
+import { SecretInput } from '../components/AuthLayout.jsx';
+import { Dialog, Notice, PageHeader } from '../components/WorkspaceUI.jsx';
+
+function SettingsSection({ id, title, description, icon: Icon, children }) {
+  return (
+    <section id={id} className="settings-section" aria-labelledby={`${id}-title`}>
+      <div className="settings-heading">
+        <span className="feature-icon"><Icon size={18} /></span>
+        <h2 id={`${id}-title`}>{title}</h2>
+        <p className="muted">{description}</p>
+      </div>
+      <div className="surface settings-card">{children}</div>
+    </section>
+  );
+}
 
 export function SettingsPage() {
   const { user, updateProfile } = useAuth();
   const { theme, setTheme } = useTheme();
   const { pushToast } = useToast();
-
-  // Developer Profile & GitHub Access
+  const { hash } = useLocation();
   const [name, setName] = useState(user?.name || '');
   const [githubUsername, setGithubUsername] = useState(user?.githubUsername || '');
-  const [githubAccessToken, setGithubAccessToken] = useState('');
-  const [showPat, setShowPat] = useState(false);
-  const [saving, setSaving] = useState(false);
-
-  // Unified AI Model & API Key (defaults to configured workspace model & key)
+  const [githubToken, setGithubToken] = useState('');
   const [editingAi, setEditingAi] = useState(false);
-  const [aiModel, setAiModel] = useState(user?.openaiModel || user?.geminiModel || '');
-  const [aiApiKey, setAiApiKey] = useState('');
-  const [showAiKey, setShowAiKey] = useState(false);
-  const [savingAi, setSavingAi] = useState(false);
-
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [defaultAiReady, setDefaultAiReady] = useState(true);
-
-  const checkAiDefaults = useCallback(async () => {
-    try {
-      const res = await healthApi.check();
-      setDefaultAiReady(Boolean(res?.ai?.geminiConfigured || res?.ai?.openaiConfigured));
-    } catch {
-      setDefaultAiReady(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    checkAiDefaults();
-  }, [checkAiDefaults]);
+  const [aiModel, setAiModel] = useState('');
+  const [aiKey, setAiKey] = useState('');
+  const [defaultAiReady, setDefaultAiReady] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [feedback, setFeedback] = useState(null);
+  const [confirmation, setConfirmation] = useState('');
 
   const customModel = user?.openaiModel || user?.geminiModel || '';
   const hasCustomKey = Boolean(user?.hasGeminiApiKey || user?.hasOpenaiApiKey);
   const hasCustomOverride = Boolean(customModel || hasCustomKey);
 
-  const handleSaveProfile = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    setError('');
-    setSuccess('');
+  useEffect(() => {
+    let active = true;
+    healthApi.check().then((response) => {
+      if (active) setDefaultAiReady(Boolean(response?.ai?.geminiConfigured || response?.ai?.openaiConfigured));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!hash) return;
+    const frame = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView());
+    return () => cancelAnimationFrame(frame);
+  }, [hash]);
+
+  async function save(section, payload, message, onSuccess) {
+    setBusy(section);
+    setFeedback(null);
     try {
-      const payload = {
-        name,
-        githubUsername,
-      };
-      if (githubAccessToken.trim()) {
-        payload.githubAccessToken = githubAccessToken.trim();
-      }
       await updateProfile(payload);
-      setGithubAccessToken('');
-      setSuccess('Profile and GitHub credentials updated.');
-      pushToast({
-        variant: 'success',
-        title: 'Settings saved',
-        description: 'Developer profile and GitHub credentials updated.',
-      });
-    } catch (err) {
-      setError(err.message);
+      onSuccess?.();
+      pushToast({ title: message, variant: 'success' });
+    } catch (error) {
+      setFeedback({ section, message: error.message });
     } finally {
-      setSaving(false);
+      setBusy('');
     }
-  };
+  }
 
-  const handleClearToken = async () => {
-    setSaving(true);
-    setError('');
-    setSuccess('');
-    try {
-      await updateProfile({ clearGithubToken: true });
-      setSuccess('Stored GitHub token removed.');
-      pushToast({ variant: 'info', title: 'Stored GitHub token removed' });
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSaving(false);
+  function saveProfile(event) {
+    event.preventDefault();
+    if (name.trim().length < 2) {
+      setFeedback({ section: 'profile', message: 'Enter a display name with at least 2 characters.' });
+      return;
     }
-  };
+    save('profile', { name }, 'Profile saved');
+  }
 
-  const startEditingAi = () => {
-    setAiModel(customModel);
-    setAiApiKey('');
-    setShowAiKey(false);
-    setEditingAi(true);
-  };
+  function saveGithub(event) {
+    event.preventDefault();
+    const token = githubToken.trim();
+    save('github', { githubUsername, ...(token ? { githubAccessToken: token } : {}) }, 'GitHub settings saved', () => setGithubToken(''));
+  }
 
-  const handleSaveAiSettings = async (e) => {
-    e.preventDefault();
-    setSavingAi(true);
-    setError('');
-    setSuccess('');
-    try {
-      const trimmedModel = aiModel.trim();
-      const trimmedKey = aiApiKey.trim();
+  function saveAi(event) {
+    event.preventDefault();
+    const model = aiModel.trim();
+    const key = aiKey.trim();
+    const existingIsSecondary = Boolean(user?.hasOpenaiApiKey || user?.openaiModel) &&
+      !Boolean(user?.hasGeminiApiKey || user?.geminiModel);
+    const useSecondary = key ? key.startsWith('sk-') : /^(gpt-|o[134](-|$)|chatgpt)/i.test(model) || (!model && existingIsSecondary);
+    const payload = useSecondary
+      ? { openaiModel: model, geminiModel: '', ...(key ? { openaiApiKey: key, clearGeminiApiKey: true } : {}) }
+      : { geminiModel: model, openaiModel: '', ...(key ? { geminiApiKey: key, clearOpenaiApiKey: true } : {}) };
 
-      const existingIsSecondary =
-        Boolean(user?.hasOpenaiApiKey || user?.openaiModel) &&
-        !Boolean(user?.hasGeminiApiKey || user?.geminiModel);
+    save('ai', payload, 'AI settings saved', () => { setAiKey(''); setEditingAi(false); });
+  }
 
-      const useSecondaryRoute = trimmedKey
-        ? trimmedKey.startsWith('sk-')
-        : /^(gpt-|o[134](-|$)|chatgpt)/i.test(trimmedModel) ||
-          (!trimmedModel && existingIsSecondary);
-
-      const payload = useSecondaryRoute
-        ? {
-            openaiModel: trimmedModel,
-            geminiModel: '',
-            ...(trimmedKey ? { openaiApiKey: trimmedKey, clearGeminiApiKey: true } : {}),
-          }
-        : {
-            geminiModel: trimmedModel,
-            openaiModel: '',
-            ...(trimmedKey ? { geminiApiKey: trimmedKey, clearOpenaiApiKey: true } : {}),
-          };
-
-      await updateProfile(payload);
-      setAiApiKey('');
-      setEditingAi(false);
-      setSuccess('AI model configuration saved.');
-      pushToast({
-        variant: 'success',
-        title: 'AI settings updated',
-        description: 'Your AI model preferences are active.',
+  function confirm() {
+    if (confirmation === 'remove-token') {
+      save(confirmation, { clearGithubToken: true }, 'GitHub token removed', () => { setGithubToken(''); setConfirmation(''); });
+    } else {
+      save(confirmation, { geminiModel: '', openaiModel: '', clearGeminiApiKey: true, clearOpenaiApiKey: true }, 'Workspace AI defaults restored', () => {
+        setAiKey(''); setEditingAi(false); setConfirmation('');
       });
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSavingAi(false);
     }
-  };
+  }
 
-  const handleResetAiDefaults = async () => {
-    setSavingAi(true);
-    setError('');
-    setSuccess('');
-    try {
-      await updateProfile({
-        geminiModel: '',
-        openaiModel: '',
-        clearGeminiApiKey: true,
-        clearOpenaiApiKey: true,
-      });
-      setAiModel('');
-      setAiApiKey('');
-      setEditingAi(false);
-      setSuccess('Restored workspace default AI model and API key.');
-      pushToast({
-        variant: 'info',
-        title: 'Restored default AI settings',
-      });
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSavingAi(false);
-    }
-  };
-
-  const handleThemeSelect = (nextTheme) => {
-    setTheme(nextTheme);
-    pushToast({
-      variant: 'info',
-      title: `Switched to ${nextTheme === 'dark' ? 'Dark' : 'Light'} Mode`,
-    });
-  };
+  const removeToken = confirmation === 'remove-token';
+  const aiKeyStatus = hasCustomKey ? 'Custom key saved' : defaultAiReady === null ? 'Workspace availability unknown' : defaultAiReady ? 'Workspace key configured' : 'No key configured';
 
   return (
-    <div className="max-w-3xl space-y-6 animate-fade-in-up">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-          Settings
-        </h1>
-        <p className="text-sm text-slate-500 dark:text-zinc-400 mt-1">
-          Manage workspace theme, AI model preferences, and GitHub credentials.
-        </p>
-      </div>
-
-      {error && (
-        <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-sm text-rose-700 dark:text-rose-300">
-          {error}
-        </div>
-      )}
-
-      {success && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 text-sm text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          {success}
-        </div>
-      )}
-
-      {/* Theme Appearance Card */}
-      <div className="surface-card rounded-2xl p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Palette className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-              Appearance &amp; Theme
-            </h2>
+    <div className="page-stack">
+      <PageHeader title="Settings" description="Manage your profile, GitHub access, AI preferences, and appearance." />
+      <SettingsSection id="profile" title="Profile" description="Update how your name appears in DocSync." icon={UserRound}>
+        <form className="field-stack" onSubmit={saveProfile}>
+          {feedback?.section === 'profile' && <Notice>{feedback.message}</Notice>}
+          <div className="field-grid">
+            <label className="field"><span>Display name</span><input className="input-field" autoComplete="name" required minLength={2} maxLength={100} value={name} onChange={(event) => setName(event.target.value)} /></label>
+            <label className="field"><span>Email address</span><input className="input-field" type="email" readOnly value={user?.email || ''} /></label>
           </div>
-          <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400">
-            Active: {theme === 'dark' ? 'Dark Mode' : 'Light Mode'}
-          </span>
-        </div>
+          <div className="form-actions"><button type="submit" className="button button-primary" disabled={Boolean(busy)}>{busy === 'profile' ? 'Saving…' : 'Save profile'}</button></div>
+        </form>
+      </SettingsSection>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <button
-            type="button"
-            onClick={() => handleThemeSelect('light')}
-            className={`btn-press text-left rounded-xl p-4 border-2 transition-all space-y-3 ${
-              theme === 'light'
-                ? 'border-indigo-500 bg-indigo-50/40 dark:bg-indigo-500/10 shadow-sm'
-                : 'border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700'
-            }`}
-          >
-            <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <div className="h-2 w-14 rounded bg-slate-300" />
-                <div className="h-2 w-6 rounded bg-indigo-500" />
-              </div>
-              <div className="h-6 rounded bg-white border border-slate-200 flex items-center px-2 gap-1.5">
-                <div className="w-2 h-2 rounded-full bg-emerald-500" />
-                <div className="h-1.5 w-20 rounded bg-slate-200" />
-              </div>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
-                <Sun className="w-3.5 h-3.5 text-amber-500" />
-                Light Mode
-              </span>
-              {theme === 'light' && (
-                <CheckCircle2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-              )}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleThemeSelect('dark')}
-            className={`btn-press text-left rounded-xl p-4 border-2 transition-all space-y-3 ${
-              theme === 'dark'
-                ? 'border-indigo-500 bg-indigo-50/40 dark:bg-indigo-500/10 shadow-sm'
-                : 'border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700'
-            }`}
-          >
-            <div className="rounded-lg bg-[#09090b] border border-zinc-800 p-2.5 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <div className="h-2 w-14 rounded bg-zinc-700" />
-                <div className="h-2 w-6 rounded bg-indigo-500" />
-              </div>
-              <div className="h-6 rounded bg-[#111116] border border-zinc-800 flex items-center px-2 gap-1.5">
-                <div className="w-2 h-2 rounded-full bg-emerald-400" />
-                <div className="h-1.5 w-20 rounded bg-zinc-700" />
-              </div>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
-                <Moon className="w-3.5 h-3.5 text-indigo-400" />
-                Dark Mode
-              </span>
-              {theme === 'dark' && (
-                <CheckCircle2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-              )}
-            </div>
-          </button>
-        </div>
-      </div>
-
-      {/* Unified AI Model & AI Model API Key Card */}
-      <div className="surface-card rounded-2xl p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-2">
-              <Cpu className="w-4 h-4 text-violet-600 dark:text-violet-400" />
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                AI Model
-              </h2>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-zinc-400">
-              Uses the preconfigured default model and API key automatically. Edit only if you prefer your own.
-            </p>
+      <SettingsSection id="github" title="GitHub access" description="Authorize DocSync to read repository files and manage documentation pull requests." icon={Github}>
+        <form className="field-stack" onSubmit={saveGithub}>
+          <span className={`badge w-fit tone-${user?.hasGithubToken ? 'accent' : 'neutral'}`}><span className="status-dot" />{user?.hasGithubToken ? 'Token saved' : 'No token saved'}</span>
+          {feedback?.section === 'github' && <Notice>{feedback.message}</Notice>}
+          <label className="field"><span>GitHub username</span><input className="input-field" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={80} placeholder="octocat" value={githubUsername} onChange={(event) => setGithubUsername(event.target.value)} /></label>
+          <div className="field">
+            <label htmlFor="settings-github-token">{user?.hasGithubToken ? 'Replace personal access token' : 'Personal access token'}</label>
+            <SecretInput id="settings-github-token" key={String(user?.hasGithubToken)} label="GitHub token" autoComplete="off" maxLength={500} value={githubToken} onChange={(event) => setGithubToken(event.target.value)} aria-describedby="settings-token-help" />
+            <small id="settings-token-help">{user?.hasGithubToken ? 'Leave blank to keep the saved token.' : 'Use a GitHub token with repository access. It is stored encrypted.'}</small>
           </div>
-
-          {!editingAi ? (
-            <button
-              type="button"
-              onClick={startEditingAi}
-              className="btn-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 border border-indigo-200 dark:border-indigo-500/30 text-xs font-semibold text-indigo-700 dark:text-indigo-300 transition-colors"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-              Edit
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setEditingAi(false)}
-              className="btn-press inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-medium text-slate-600 dark:text-zinc-400"
-            >
-              <X className="w-3.5 h-3.5" />
-              Cancel
-            </button>
-          )}
-        </div>
-
-        {!editingAi ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div className="surface-subcard rounded-xl p-4 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-slate-800 dark:text-zinc-200">
-                  AI Model
-                </span>
-                <span
-                  className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
-                    customModel
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/25'
-                      : 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-300 dark:border-indigo-500/25'
-                  }`}
-                >
-                  {customModel ? 'Custom' : 'Default'}
-                </span>
-              </div>
-              <div className="font-mono text-[11px] text-slate-600 dark:text-zinc-300 truncate">
-                {customModel || 'Workspace Default Model'}
-              </div>
-            </div>
-
-            <div className="surface-subcard rounded-xl p-4 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-slate-800 dark:text-zinc-200">
-                  AI Model API Key
-                </span>
-                <span
-                  className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
-                    hasCustomKey
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/25'
-                      : defaultAiReady
-                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-300 dark:border-indigo-500/25'
-                        : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/25'
-                  }`}
-                >
-                  {hasCustomKey ? 'Custom Key' : defaultAiReady ? 'Default Active' : 'Not Set'}
-                </span>
-              </div>
-              <div className="font-mono text-[11px] text-slate-600 dark:text-zinc-300">
-                {hasCustomKey || defaultAiReady ? '••••••••••••••••••••' : 'No API key configured'}
-              </div>
-            </div>
+          <div className="form-actions">
+            {user?.hasGithubToken && <button type="button" className="button button-plain danger-text" disabled={Boolean(busy)} onClick={() => { setFeedback(null); setConfirmation('remove-token'); }}><Trash2 size={15} />Remove token</button>}
+            <button type="submit" className="button button-primary" disabled={Boolean(busy)}>{busy === 'github' ? 'Saving…' : 'Save GitHub settings'}</button>
           </div>
-        ) : (
-          <form onSubmit={handleSaveAiSettings} className="space-y-4 pt-1 animate-scale-in">
-            <div className="surface-subcard rounded-xl p-4 space-y-4">
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-slate-600 dark:text-zinc-400">
-                  AI Model
-                </label>
-                <input
-                  type="text"
-                  value={aiModel}
-                  onChange={(e) => setAiModel(e.target.value)}
-                  placeholder="Leave blank to use default AI model"
-                  className="input-field font-mono text-xs"
-                />
-              </div>
+        </form>
+      </SettingsSection>
 
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-slate-600 dark:text-zinc-400">
-                  AI Model API Key
-                </label>
-                <div className="relative">
-                  <input
-                    type={showAiKey ? 'text' : 'password'}
-                    value={aiApiKey}
-                    onChange={(e) => setAiApiKey(e.target.value)}
-                    placeholder={
-                      hasCustomKey || defaultAiReady
-                        ? '•••••••••••••••••••• (leave blank to keep active key)'
-                        : 'Enter your AI model API key'
-                    }
-                    className="input-field pr-10 font-mono text-xs"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowAiKey((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:text-zinc-500 dark:hover:text-zinc-300"
-                    aria-label={showAiKey ? 'Hide API key' : 'Show API key'}
-                  >
-                    {showAiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
+      <SettingsSection id="ai" title="AI model" description="Use the workspace defaults or provide your own model and API key." icon={Cpu}>
+        {editingAi ? (
+          <form className="field-stack" onSubmit={saveAi}>
+            {feedback?.section === 'ai' && <Notice>{feedback.message}</Notice>}
+            <label className="field"><span>Model name</span><input className="input-field font-mono" maxLength={100} value={aiModel} onChange={(event) => setAiModel(event.target.value)} placeholder="Workspace default" /></label>
+            <div className="field">
+              <label htmlFor="settings-ai-key">API key</label>
+              <SecretInput id="settings-ai-key" label="API key" autoComplete="off" maxLength={500} value={aiKey} onChange={(event) => setAiKey(event.target.value)} aria-describedby="settings-ai-key-help" />
+              <small id="settings-ai-key-help">Leave blank to keep the active key. Custom keys are stored encrypted.</small>
             </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <p className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-500">
-                  <Shield className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                  Encrypted at rest and isolated to your account.
-                </p>
-                {hasCustomOverride && (
-                  <button
-                    type="button"
-                    disabled={savingAi}
-                    onClick={handleResetAiDefaults}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:underline"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    Reset to Default
-                  </button>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                disabled={savingAi}
-                className="btn-press inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50 text-xs font-semibold text-white shadow-sm shadow-indigo-500/25 transition-all"
-              >
-                {savingAi ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Save className="w-3.5 h-3.5" />
-                )}
-                Save AI Settings
-              </button>
+            <div className="form-actions">
+              {hasCustomOverride && <button type="button" className="button button-plain" disabled={Boolean(busy)} onClick={() => { setFeedback(null); setConfirmation('reset-ai'); }}><RotateCcw size={15} />Restore defaults</button>}
+              <button type="button" className="button" disabled={Boolean(busy)} onClick={() => { setEditingAi(false); setAiKey(''); setFeedback(null); }}>Cancel</button>
+              <button type="submit" className="button button-primary" disabled={Boolean(busy)}>{busy === 'ai' ? 'Saving…' : 'Save AI settings'}</button>
             </div>
           </form>
+        ) : (
+          <>
+            <dl className="settings-data">
+              <div><dt>Model</dt><dd>{customModel || 'Workspace default'}</dd></div>
+              <div><dt>API key</dt><dd>{aiKeyStatus}</dd></div>
+            </dl>
+            <div className="form-actions">
+              <button type="button" className="button" onClick={() => { setAiModel(customModel); setAiKey(''); setEditingAi(true); }}><Pencil size={15} />Edit AI settings</button>
+            </div>
+          </>
         )}
-      </div>
+      </SettingsSection>
 
-      {/* Developer Profile & GitHub Access */}
-      <form onSubmit={handleSaveProfile} className="surface-card rounded-2xl p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <KeyRound className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-              Developer Profile &amp; GitHub Access
-            </h2>
-          </div>
-          <span
-            className={`text-[11px] font-mono px-2.5 py-0.5 rounded-full border ${
-              user?.hasGithubToken
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/25'
-                : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-zinc-900 dark:text-zinc-400 dark:border-zinc-800'
-            }`}
-          >
-            {user?.hasGithubToken ? 'Connected' : 'No Token Saved'}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-slate-600 dark:text-zinc-400">
-              Display Name
-            </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="input-field"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-slate-600 dark:text-zinc-400">
-              GitHub Username
-            </label>
-            <input
-              type="text"
-              value={githubUsername}
-              onChange={(e) => setGithubUsername(e.target.value)}
-              placeholder="octocat"
-              className="input-field font-mono"
-            />
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="block text-xs font-medium text-slate-600 dark:text-zinc-400">
-            {user?.hasGithubToken ? 'Replace GitHub Personal Access Token' : 'GitHub Personal Access Token'}
-          </label>
-          <div className="relative">
-            <input
-              type={showPat ? 'text' : 'password'}
-              value={githubAccessToken}
-              onChange={(e) => setGithubAccessToken(e.target.value)}
-              placeholder={
-                user?.hasGithubToken
-                  ? '•••••••••••••••••••• (leave blank to keep existing token)'
-                  : 'ghp_... (requires repo scope for reading commits and opening PRs)'
-              }
-              className="input-field pr-10 font-mono"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPat((prev) => !prev)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:text-zinc-500 dark:hover:text-zinc-300"
-              aria-label={showPat ? 'Hide token' : 'Show token'}
-            >
-              {showPat ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+      <SettingsSection id="appearance" title="Appearance" description="Choose the theme for this browser." icon={Sun}>
+        <div className="theme-choices" role="group" aria-label="Appearance theme">
+          {[{ key: 'light', Icon: Sun, title: 'Light' }, { key: 'dark', Icon: Moon, title: 'Dark' }].map(({ key, Icon, title }) => (
+            <button type="button" className="theme-choice" key={key} aria-pressed={theme === key} onClick={() => setTheme(key)}>
+              <span className={`theme-sample theme-sample-${key}`} aria-hidden="true"><span /><span><i /><i /></span></span>
+              <span><Icon size={16} />{title}{theme === key && <small>Selected</small>}</span>
             </button>
+          ))}
+        </div>
+      </SettingsSection>
+
+      {confirmation && (
+        <Dialog title={removeToken ? 'Remove the GitHub token?' : 'Restore workspace AI defaults?'} onClose={() => { setConfirmation(''); setFeedback(null); }} busy={busy === confirmation}>
+          <div className="dialog-body field-stack">
+            <p className="muted">{removeToken ? 'DocSync needs a token to read private repositories and manage pull requests on your behalf.' : 'This removes your saved model override and encrypted API keys.'}</p>
+            {feedback?.section === confirmation && <Notice>{feedback.message}</Notice>}
+            <div className="dialog-actions">
+              <button type="button" className="button" autoFocus onClick={() => { setConfirmation(''); setFeedback(null); }} disabled={Boolean(busy)}>Cancel</button>
+              <button type="button" className="button button-danger" disabled={Boolean(busy)} onClick={confirm}>{busy === confirmation && <Loader2 size={16} className="animate-spin" />}{removeToken ? 'Remove token' : 'Restore defaults'}</button>
+            </div>
           </div>
-          <p className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-500 pt-0.5">
-            <Shield className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-            Tokens are encrypted at rest and never exposed in responses.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-          {user?.hasGithubToken ? (
-            <button
-              type="button"
-              disabled={saving}
-              onClick={handleClearToken}
-              className="btn-press inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 hover:bg-rose-50 dark:hover:bg-rose-500/10 border border-slate-200 dark:border-zinc-800 hover:border-rose-300 dark:hover:border-rose-500/30 text-xs text-slate-500 dark:text-zinc-400 hover:text-rose-600 dark:hover:text-rose-300 transition-colors"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              Remove Stored Token
-            </button>
-          ) : (
-            <div />
-          )}
-
-          <button
-            type="submit"
-            disabled={saving}
-            className="btn-press inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50 text-xs font-semibold text-white shadow-sm shadow-indigo-500/25 transition-all"
-          >
-            {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-            Save Profile
-          </button>
-        </div>
-      </form>
+        </Dialog>
+      )}
     </div>
   );
 }

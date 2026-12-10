@@ -63,17 +63,14 @@ async function runInitDocsBootstrap({
   effectiveToken,
   userAiConfig,
 }) {
-  const { headSha, tree } = await fetchRepoTree({
+  const { headSha, tree, truncated: treeTruncated } = await fetchRepoTree({
     owner: repo.owner,
     repoName: repo.repoName,
     ref: repo.defaultBranch,
     token: effectiveToken,
   });
 
-  const { selectedFiles, ignoredFiles } = selectBootstrapFiles(tree, {
-    targetDocPath: repo.targetDocPath,
-    limit: 18,
-  });
+  const { selectedFiles, ignoredFiles, inventory } = selectBootstrapFiles(tree, { targetDocPath: repo.targetDocPath });
 
   if (selectedFiles.length === 0) {
     syncJob.jobType = 'INIT_DOCS';
@@ -95,9 +92,9 @@ async function runInitDocsBootstrap({
     owner: repo.owner,
     repoName: repo.repoName,
     paths: selectedFiles.map((f) => f.path),
-    ref: repo.defaultBranch,
+    ref: headSha,
     token: effectiveToken,
-    maxCharsPerFile: 3500,
+    maxCharsPerFile: 6500,
   });
 
   if (fetchedFiles.length === 0) {
@@ -106,12 +103,16 @@ async function runInitDocsBootstrap({
     );
   }
 
+  const kinds = new Map(selectedFiles.map(({ path, kind }) => [path, kind]));
   const aiResult = await analyzeInitialRepoDocs({
     owner: repo.owner,
     repoName: repo.repoName,
     defaultBranch: repo.defaultBranch,
     targetDocPath: repo.targetDocPath,
-    files: fetchedFiles,
+    commitSha: headSha,
+    files: fetchedFiles.map((file) => ({ ...file, kind: kinds.get(file.filename) })),
+    inventory,
+    treeTruncated,
     ...userAiConfig,
   });
 
@@ -134,7 +135,7 @@ async function runInitDocsBootstrap({
     driftScore: 100,
     driftSummary: aiResult.driftSummary,
     jobType: 'INIT_DOCS',
-    prTitle: '[DocSync AI] Initialize project documentation',
+    prTitle: '[DocSync AI] Generate project documentation',
     token: effectiveToken,
   });
 

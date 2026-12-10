@@ -1,5 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { LoadingState } from './components/WorkspaceUI.jsx';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
@@ -15,14 +15,7 @@ import { SettingsPage } from './pages/SettingsPage.jsx';
 function ProtectedRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
   if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-50 dark:bg-[#09090b] flex flex-col items-center justify-center text-slate-500 dark:text-zinc-400 gap-3">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
-          <Loader2 className="w-5 h-5 animate-spin text-white" />
-        </div>
-        <span className="text-sm font-medium">Loading DocSync AI...</span>
-      </div>
-    );
+    return <div className="session-loading"><LoadingState>Opening workspace…</LoadingState></div>;
   }
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
@@ -32,7 +25,7 @@ function ProtectedRoute({ children }) {
 
 function GuestRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
-  if (loading) return null;
+  if (loading) return <div className="session-loading"><LoadingState>Checking session…</LoadingState></div>;
   if (isAuthenticated) {
     return <Navigate to="/" replace />;
   }

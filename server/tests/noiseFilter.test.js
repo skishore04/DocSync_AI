@@ -80,7 +80,7 @@ test('filterMeaningfulFiles enforces infinite-loop guard on documentations/ fold
   assert.ok(result.ignoredFiles.every((item) => item.reason === 'generated-docs-dir'));
 });
 
-test('selectBootstrapFiles prioritizes key source files and excludes node_modules and documentations/', () => {
+test('selectBootstrapFiles samples distinct repository areas and excludes generated or private files', () => {
   const tree = [
     { path: 'node_modules/express/index.js', type: 'blob', size: 1000 },
     { path: 'documentations/PROJECT_DOCS.md', type: 'blob', size: 1200 },
@@ -90,13 +90,23 @@ test('selectBootstrapFiles prioritizes key source files and excludes node_module
     { path: 'package.json', type: 'blob', size: 800 },
     { path: 'server/index.js', type: 'blob', size: 1200 },
     { path: 'server/routes/jobs.js', type: 'blob', size: 2200 },
+    { path: 'server/.env.production', type: 'blob', size: 10 },
+    { path: 'server/.env.example', type: 'blob', size: 10 },
+    { path: 'server/keys/private.pem', type: 'blob', size: 10 },
+    { path: 'server/models/SyncJob.js', type: 'blob', size: 10 },
   ];
 
-  const { selectedFiles } = selectBootstrapFiles(tree, {
+  const { selectedFiles, inventory, ignoredFiles } = selectBootstrapFiles(tree, {
     targetDocPath: 'documentations/PROJECT_DOCS.md',
     limit: 10,
   });
 
   const paths = selectedFiles.map((f) => f.path);
-  assert.deepEqual(paths, ['package.json', 'server/index.js', 'server/routes/jobs.js']);
+  assert.deepEqual(paths, [
+    'package.json', 'server/.env.example', 'server/routes/jobs.js',
+    'server/models/SyncJob.js', 'server/index.js', 'server/tests/app.test.js',
+  ]);
+  assert.equal(inventory.length, paths.length);
+  assert.ok(ignoredFiles.some(({ filename }) => filename === 'server/.env.production'));
+  assert.ok(ignoredFiles.some(({ filename }) => filename.endsWith('.pem')));
 });

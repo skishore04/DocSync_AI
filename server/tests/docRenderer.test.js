@@ -38,3 +38,14 @@ console.log("ok");
   assert.doesNotMatch(html, /href="javascript:/i);
   assert.match(html, /&lt;script&gt;alert/);
 });
+
+
+test('manual contents link to chapter headings and reference tables keep every column', () => {
+  const html = renderStandaloneDocsHtml({
+    markdown: '# Project\n\n## Contents\n\n- [Configuration reference](#configuration-reference)\n\n## Configuration reference\n\n| Name | Default | Purpose |\n| --- | :---: | --- |\n| PORT | 5000 | HTTP listener |',
+  });
+  assert.match(html, /<a href="#configuration-reference">Configuration reference<\/a>/);
+  assert.match(html, /<h2 id="configuration-reference">/);
+  assert.match(html, /<thead><tr><th>Name<\/th><th>Default<\/th><th>Purpose<\/th><\/tr><\/thead>/);
+  assert.match(html, /<tr><td>PORT<\/td><td>5000<\/td><td>HTTP listener<\/td><\/tr>/);
+});

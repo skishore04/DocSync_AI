@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { authApi, TOKEN_STORAGE_KEY } from '../api/client.js';
+import { authApi, SESSION_EXPIRED_EVENT, TOKEN_STORAGE_KEY } from '../api/client.js';
 
 const AuthContext = createContext(null);
 
@@ -17,12 +17,15 @@ export function AuthProvider({ children }) {
     }
     try {
       const data = await authApi.me();
+      if (localStorage.getItem(TOKEN_STORAGE_KEY) !== storedToken) return null;
       setUser(data.user);
       return data.user;
     } catch {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
-      setToken(null);
-      setUser(null);
+      if (localStorage.getItem(TOKEN_STORAGE_KEY) === storedToken) {
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+        setToken(null);
+        setUser(null);
+      }
       return null;
     } finally {
       setLoading(false);
@@ -36,6 +39,16 @@ export function AuthProvider({ children }) {
       setLoading(false);
     }
   }, [token, refreshUser]);
+
+  useEffect(() => {
+    const expire = () => {
+      setToken(null);
+      setUser(null);
+      setLoading(false);
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, expire);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expire);
+  }, []);
 
   const login = async (credentials) => {
     const data = await authApi.login(credentials);

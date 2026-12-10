@@ -7,7 +7,7 @@ import { User } from '../models/User.js';
 import { requireAuth } from '../middleware/auth.js';
 import { decryptSecret, generateWebhookSecret } from '../utils/crypto.js';
 import { env } from '../config/env.js';
-import { checkRepoAndDocStatus } from '../services/githubService.js';
+import { checkPullRequestStatus, checkRepoAndDocStatus } from '../services/githubService.js';
 import { enqueueDocSyncJob } from '../queues/docSyncQueue.js';
 
 const router = express.Router();
@@ -109,7 +109,7 @@ async function createAndQueueBootstrapJob({ repo, user, headSha = 'HEAD' }) {
     jobType: 'INIT_DOCS',
     deliveryId,
     commitSha: headSha || 'HEAD',
-    commitMessage: `Bootstrap initial documentation at ${repo.targetDocPath}`,
+    commitMessage: `Generate project documentation at ${repo.targetDocPath}`,
     author: user.githubUsername || user.name || 'docsync-ai',
     branch: repo.defaultBranch,
     eventType: 'bootstrap',
@@ -301,21 +301,29 @@ router.post('/:id/bootstrap', async (req, res, next) => {
       });
     }
 
-    if (!force) {
-      const existingOpenInit = await SyncJob.findOne({
-        repoId: repo._id,
-        jobType: 'INIT_DOCS',
-        status: { $in: ['QUEUED', 'PROCESSING', 'PR_OPEN'] },
-      })
-        .sort({ createdAt: -1 })
-        .populate('repoId', 'owner repoName defaultBranch targetDocPath')
-        .lean();
+    const existingJobs = await SyncJob.find({
+      repoId: repo._id,
+      ...(force ? {} : { jobType: 'INIT_DOCS' }),
+      isSimulation: { $ne: true },
+      status: { $in: ['QUEUED', 'PROCESSING', 'PR_OPEN'] },
+    })
+      .sort({ createdAt: -1 })
+      .populate('repoId', 'owner repoName defaultBranch targetDocPath')
+      .lean();
 
-      if (existingOpenInit) {
+    for (const existingJob of existingJobs) {
+      const inProgress = existingJob.status !== 'PR_OPEN';
+      const pullRequest = !inProgress && existingJob.prNumber ? await checkPullRequestStatus({
+        owner: repo.owner,
+        repoName: repo.repoName,
+        prNumber: existingJob.prNumber,
+        token,
+      }) : null;
+      if (inProgress || pullRequest?.isOpen) {
         return res.json({
           status: 'already_open',
-          message: `An initial documentation bootstrap job is already ${existingOpenInit.status} for ${repo.owner}/${repo.repoName}.`,
-          job: existingOpenInit,
+          message: `A documentation job for ${repo.owner}/${repo.repoName} is already ${inProgress ? existingJob.status.toLowerCase() : 'open for review'}.`,
+          job: existingJob,
         });
       }
     }
@@ -328,7 +336,7 @@ router.post('/:id/bootstrap', async (req, res, next) => {
 
     return res.status(202).json({
       status: 'accepted',
-      message: `Initial documentation bootstrap queued for ${repo.owner}/${repo.repoName} (${repo.targetDocPath}).`,
+      message: `Project documentation queued for ${repo.owner}/${repo.repoName} (${repo.targetDocPath}).`,
       job,
     });
   } catch (err) {

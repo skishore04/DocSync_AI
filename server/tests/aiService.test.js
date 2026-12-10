@@ -135,3 +135,70 @@ test('analyzeDocDrift scrubs secrets from patches before calling LLM provider', 
     env.geminiApiKey = prevGeminiKey;
   }
 });
+
+function stubDocumentationProvider(t, respond) {
+  return t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    const prompt = JSON.parse(options.body).messages[1].content;
+    return Response.json({ choices: [{ message: { content: JSON.stringify(respond(prompt)) } }] });
+  });
+}
+
+test('project documentation explains concepts and the implementation with a shared example', async (t) => {
+  const { analyzeInitialRepoDocs } = await import('../services/aiService.js');
+  const provider = stubDocumentationProvider(t, (prompt) => {
+    assert.match(prompt, /config\/environment\.js/);
+    assert.match(prompt, /\[REDACTED_SECRET\]/);
+    assert.doesNotMatch(prompt, /ghp_privateValue12345678901234/);
+    if (!prompt.includes('## Project overview')) {
+      assert.match(prompt, /Earlier overview and concepts draft/);
+      assert.match(prompt, /A successful invoice starts the settlement flow/);
+    }
+    return {
+      driftScore: 100,
+      driftSummary: '- Documented repository evidence',
+      updatedMarkdown: Array.from(prompt.matchAll(/^## (.+)$/gm), ([, title]) =>
+        `## ${title}\n\nA successful invoice starts the settlement flow described in \`config/environment.js\`.`
+      ).join('\n\n'),
+    };
+  });
+  const { updatedMarkdown } = await analyzeInitialRepoDocs({
+    owner: 'studio',
+    repoName: 'billing',
+    targetDocPath: 'documentations/PROJECT_DOCS.md',
+    commitSha: 'abc123',
+    defaultBranch: 'main',
+    files: [{ filename: 'config/environment.js', content: 'PORT=5000\nGITHUB_TOKEN=ghp_privateValue12345678901234', kind: 'runtime' }],
+    inventory: [{ path: 'config/environment.js' }, { path: 'src/handler.js' }],
+    treeTruncated: true,
+    openaiApiKey: 'mock-openai-key',
+  });
+  assert.equal(provider.mock.callCount(), 3);
+  assert.match(updatedMarkdown, /# billing — Project documentation/);
+  assert.match(updatedMarkdown, /\[How it works end to end\]\(#how-it-works-end-to-end\)/);
+  assert.match(updatedMarkdown, /## Project overview[\s\S]*## Contents[\s\S]*## Core concepts[\s\S]*## How the project is built[\s\S]*## System architecture[\s\S]*## How it works end to end/);
+  assert.match(updatedMarkdown, /## Data and state[\s\S]*## Interfaces and integrations[\s\S]*## Design decisions and behavior[\s\S]*## Implementation map/);
+  assert.doesNotMatch(updatedMarkdown, /^## (?:Installation and setup|Troubleshooting)$/m);
+  assert.match(updatedMarkdown, /## Source coverage[\s\S]*found 2 eligible paths[\s\S]*partial repository tree/);
+});
+
+test('documentation sync updates the targeted section and preserves a long document tail verbatim', async (t) => {
+  const architecture = 'Architecture details stay as written.\n'.repeat(1600);
+  const operations = 'Operations details stay as written.\n'.repeat(500);
+  const originalDoc = `# Billing\n\n## Architecture\n\n${architecture}\n## Interface reference\n\nBefore.\n\n## Operations\n\n${operations}`;
+  const provider = stubDocumentationProvider(t, (prompt) => {
+    assert.match(prompt, /sectionEdits/);
+    const sections = JSON.parse(prompt.split('Editable sections with numeric IDs:\n')[1].split('\n\nReturn JSON')[0]);
+    const target = sections.find(({ markdown }) => markdown.startsWith('## Interface reference'));
+    return {
+      driftScore: target ? 40 : 0,
+      driftSummary: '- Updated the interface contract',
+      sectionEdits: target ? [{ id: target.id, markdown: '## Interface reference\n\nAfter.' }] : [],
+    };
+  });
+  const result = await analyzeDocDrift({
+    owner: 'studio', repoName: 'billing', targetDocPath: 'docs/manual.md', commitSha: 'abc123',
+    files: [], originalDoc, openaiApiKey: 'mock-openai-key',
+  });
+  assert.equal(provider.mock.callCount(), 2);
+  assert.equal(result.updatedMarkdown, originalDoc.replace('Before.', 'After.'));
+});

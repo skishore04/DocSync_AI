@@ -12,7 +12,7 @@ function getInitialTheme() {
   } catch {
     // Ignore storage access errors in restricted environments
   }
-  return 'dark';
+  return 'light';
 }
 
 export function ThemeProvider({ children }) {

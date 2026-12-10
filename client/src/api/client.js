@@ -3,6 +3,7 @@ import axios from 'axios';
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 export const TOKEN_STORAGE_KEY = 'docsync_token';
+export const SESSION_EXPIRED_EVENT = 'docsync:session-expired';
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -24,8 +25,11 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     const status = error?.response?.status;
-    if (status === 401 && !window.location.pathname.startsWith('/login') && !window.location.pathname.startsWith('/register')) {
+    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (status === 401 && token && error.config?.headers?.Authorization === `Bearer ${token}` &&
+        !['/auth/login', '/auth/register'].includes(error.config?.url)) {
       localStorage.removeItem(TOKEN_STORAGE_KEY);
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
     const message =
       error?.response?.data?.error ||
@@ -65,5 +69,10 @@ export const jobsApi = {
 };
 
 export const healthApi = {
-  check: () => apiClient.get('/health').then((r) => r.data),
+  check: () => apiClient.get('/health', {
+    validateStatus: (status) => status === 200 || status === 503,
+  }).then(({ data }) => {
+    if (!['ok', 'degraded'].includes(data?.status)) throw new Error('Service status is unavailable.');
+    return data;
+  }),
 };

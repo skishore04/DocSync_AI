@@ -159,60 +159,72 @@ export function filterMeaningfulFiles(files = [], options = {}) {
   };
 }
 
-/**
- * Selects up to `limit` high-signal structural/source files from a repository tree for INIT_DOCS bootstrap.
- */
-export function selectBootstrapFiles(treeEntries = [], { targetDocPath = '', limit = 18 } = {}) {
-  const candidates = [];
-  const ignored = [];
+const BOOTSTRAP_FILE_GROUPS = [
+  ['setup', 5, /(?:^|\/)(?:readme(?:\.[\w-]+)?|package\.json|pyproject\.toml|requirements[^/]*\.txt|setup\.(?:py|cfg)|cargo\.toml|go\.mod|pom\.xml|build\.gradle(?:\.kts)?|gemfile|composer\.json|mix\.exs|makefile|justfile|\.tool-versions)$/i],
+  ['runtime', 4, /(?:^|\/)(?:\.github\/workflows\/|config\/|infra\/|deploy\/|k8s\/|dockerfile(?:\.|$)|(?:docker-)?compose\.ya?ml$|\.env\.(?:example|sample|template)$|[^/]+\.config\.[^/]+$)/i],
+  ['interfaces', 8, /(?:^|\/)(?:routes?\/|controllers?\/|api\/|endpoints?\/|cli\/|openapi[^/]*\.|swagger[^/]*\.|[^/]+\.proto$|[^/]+\.graphqls?$)/i],
+  ['data', 5, /(?:^|\/)(?:models?\/|schemas?\/|migrations?\/|database\/|prisma\/|[^/]+\.sql$)/i],
+  ['entrypoints', 5, /(?:^|\/)(?:index|app|main|server|manage|program)\.(?:[cm]?[jt]sx?|py|go|rs|rb|php|java|kt|cs)$/i],
+  ['verification', 4, /(?:^|\/)(?:tests?\/|__tests__\/|examples?\/)|\.(?:test|spec)\.[^/]+$/i],
+  ['implementation', 11, /./],
+];
+
+const BOOTSTRAP_TEXT_FILE = /\.(?:[cm]?[jt]sx?|pyi?|rb|go|rs|java|kts?|scala|cs|fs|php|exs?|swift|dart|lua|sh|bash|ps1|vue|svelte|sql|prisma|proto|graphqls?|jsonc?|ya?ml|toml|ini|cfg|conf|xml|gradle|mdx?|rst|adoc|txt)$/i;
+const PRIVATE_BOOTSTRAP_FILE = /(?:^|\/)(?:\.env(?:\.[^/]+)?|\.npmrc|\.pypirc|\.netrc|\.git-credentials|id_(?:rsa|ed25519|ecdsa)(?:\..+)?|(?:credentials|secrets?)(?:\.[^/]+)?)$|\.(?:pem|key|pfx|p12|jks)$/i;
+
+export function selectBootstrapFiles(treeEntries = [], { targetDocPath = '', limit = 46 } = {}) {
+  const ignoredFiles = [];
+  const groups = new Map(BOOTSTRAP_FILE_GROUPS.map(([name]) => [name, []]));
 
   for (const entry of treeEntries) {
     if (entry.type && entry.type !== 'blob') continue;
     const filename = normalizeRepoPath(entry.path || entry.filename || '');
     if (!filename) continue;
+    const lower = filename.toLowerCase();
 
-    // Never read raw .env secret files (allow .env.example / .env.sample templates)
-    const base = path.posix.basename(filename.toLowerCase());
-    if (/^\.env(?:\..+)?$/i.test(base) && !/^\.env\.(example|sample|template)$/i.test(base)) {
-      ignored.push({ filename, reason: 'env-secret-file' });
+    if (PRIVATE_BOOTSTRAP_FILE.test(lower) && !/\.env\.(?:example|sample|template)$/i.test(lower)) {
+      ignoredFiles.push({ filename, reason: 'sensitive-file' });
       continue;
     }
 
     const check = isIgnoredFilename(filename, targetDocPath);
-    if (check.ignored) {
-      ignored.push({ filename, reason: check.reason });
+    if (check.ignored && check.reason !== 'test-file') {
+      ignoredFiles.push({ filename, reason: check.reason });
       continue;
     }
 
-    // Skip huge files (> 120 KB) or non-text/minified bundles
-    if ((entry.size && entry.size > 120000) || /\.min\./i.test(filename)) {
-      ignored.push({ filename, reason: 'oversized-or-minified' });
+    const [kind] = BOOTSTRAP_FILE_GROUPS.find(([, , pattern]) => pattern.test(lower));
+    if ((entry.size && entry.size > 120000) || /\.min\./i.test(lower) ||
+        (!BOOTSTRAP_TEXT_FILE.test(lower) && !['setup', 'runtime'].includes(kind))) {
+      ignoredFiles.push({ filename, reason: 'unsupported-source-file' });
       continue;
     }
 
-    const lower = filename.toLowerCase();
-    let score = 10;
-    if (/(^|\/)(package\.json|pyproject\.toml|cargo\.toml|go\.mod|pom\.xml)$/i.test(lower)) score = 100;
-    else if (/(^|\/)(readme\.md|docker-compose\.ya?ml|dockerfile)$/i.test(lower)) score = 92;
-    else if (/(^|\/)(server\/)?(index|app|main|server)\.[cm]?[jt]sx?$/i.test(lower)) score = 88;
-    else if (/(^|\/)(main|app|manage)\.(py|go|rs)$/i.test(lower)) score = 88;
-    else if (/(^|\/)(routes|controllers|api|endpoints)\//i.test(lower)) score = 80;
-    else if (/(^|\/)(models|schemas|services|workers|queues)\//i.test(lower)) score = 72;
-    else if (/(^|\/)(pages|views|screens|components)\//i.test(lower)) score = 62;
-    else if (/(^|\/)(src|lib|app)\//i.test(lower)) score = 50;
-    else if (/\.(json|ya?ml|env\.example)$/i.test(lower)) score = 25;
-
-    candidates.push({
-      path: filename,
-      size: entry.size || 0,
-      score,
-    });
+    groups.get(kind).push({ path: filename, size: entry.size || 0, kind });
   }
 
-  candidates.sort((a, b) => b.score - a.score || a.path.localeCompare(b.path));
+  for (const files of groups.values()) {
+    files.sort((a, b) => a.path.split('/').length - b.path.split('/').length || a.path.localeCompare(b.path));
+  }
+  const selectedFiles = [];
+  const inventory = [];
+  for (const [name, quota] of BOOTSTRAP_FILE_GROUPS) {
+    const group = groups.get(name);
+    inventory.push(...group);
+    selectedFiles.push(...group.splice(0, Math.min(quota, Math.max(0, limit - selectedFiles.length))));
+  }
 
-  return {
-    selectedFiles: candidates.slice(0, limit),
-    ignoredFiles: ignored,
-  };
+  // Give each category a turn before using the remaining slots on large modules.
+  const overflowGroups = [...groups.values()].reverse().filter((group) => group.length);
+  for (let index = 0; selectedFiles.length < limit && overflowGroups.length; index += 1) {
+    const slot = index % overflowGroups.length;
+    const group = overflowGroups[slot];
+    selectedFiles.push(group.shift());
+    if (!group.length) {
+      overflowGroups.splice(slot, 1);
+      index -= 1;
+    }
+  }
+
+  return { selectedFiles, ignoredFiles, inventory };
 }

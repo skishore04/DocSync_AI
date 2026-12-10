@@ -3,6 +3,7 @@ import { env } from '../config/env.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { deriveHtmlDocPath } from '../utils/docRenderer.js';
 import { normalizeRepoPath } from '../utils/noiseFilter.js';
+import { scrubSecrets } from '../utils/secretScrubber.js';
 
 export const ROLLING_DOCS_BRANCH = 'docs/sync-rolling';
 const VALID_GITHUB_LOGIN_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
@@ -377,25 +378,27 @@ export async function fetchFileContentsBatch({
   maxCharsPerFile = 4500,
 }) {
   const results = [];
-  for (const filePath of paths) {
-    try {
-      const file = await fetchTargetDocument({
-        owner,
-        repoName,
-        targetDocPath: filePath,
-        ref,
-        token,
-      });
-      if (file.exists && file.content) {
-        const content =
-          file.content.length > maxCharsPerFile
-            ? `${file.content.slice(0, maxCharsPerFile)}\n\n... [truncated]`
-            : file.content;
-        results.push({ filename: filePath, content });
+  const concurrency = 6;
+
+  for (let index = 0; index < paths.length; index += concurrency) {
+    const batch = await Promise.all(paths.slice(index, index + concurrency).map(async (filePath) => {
+      try {
+        const file = await fetchTargetDocument({ owner, repoName, targetDocPath: filePath, ref, token });
+        if (!file.exists || !file.content || file.content.includes('\0')) return null;
+
+        const source = scrubSecrets(file.content);
+        const truncated = source.length > maxCharsPerFile;
+        const headLength = Math.floor(maxCharsPerFile * 0.7);
+        const content = truncated
+          ? `${source.slice(0, headLength)}\n\n[Middle of source omitted]\n\n${source.slice(-(maxCharsPerFile - headLength))}`
+          : source;
+        return { filename: filePath, content, truncated };
+      } catch (error) {
+        if (error.status === 404 || error.status === 422) return null;
+        throw error;
       }
-    } catch {
-      // Skip unreadable or binary files cleanly during bootstrap scan
-    }
+    }));
+    results.push(...batch.filter(Boolean));
   }
   return results;
 }

@@ -39,7 +39,8 @@ function formatInlineMarkdown(text = '') {
 
   // Markdown links [label](url)
   html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label, href) => {
-    return `<a href="${sanitizeHref(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+    const attributes = href.startsWith('#') ? '' : ' target="_blank" rel="noopener noreferrer"';
+    return `<a href="${sanitizeHref(href)}"${attributes}>${label}</a>`;
   });
 
   // Bold & italic
@@ -56,7 +57,7 @@ function isTableRow(line) {
 }
 
 function isTableSeparator(line) {
-  return /^\s*\|[\s:-]+\|\s*$/.test(line);
+  return /^\s*\|(?:\s*:?-{3,}:?\s*\|)+\s*$/.test(line);
 }
 
 function splitTableCells(line) {
@@ -64,8 +65,8 @@ function splitTableCells(line) {
     .trim()
     .replace(/^\|/, '')
     .replace(/\|$/, '')
-    .split('|')
-    .map((cell) => cell.trim());
+    .split(/(?<!\\)\|/)
+    .map((cell) => cell.trim().replaceAll('\\|', '|'));
 }
 
 /**
@@ -74,17 +75,21 @@ function splitTableCells(line) {
 export function renderMarkdownToSanitizedHtml(markdown = '') {
   const lines = String(markdown || '').replaceAll('\r\n', '\n').split('\n');
   const out = [];
+  const headingIds = new Set();
   let i = 0;
 
   while (i < lines.length) {
     const line = lines[i];
 
     // Fenced code blocks
-    if (line.trim().startsWith('```')) {
-      const lang = escapeHtml(line.trim().slice(3).trim());
+    const openingFence = line.match(/^ {0,3}(`{3,}|~{3,})\s*(.*)$/);
+    if (openingFence) {
+      const [, fence, info] = openingFence;
+      const closeFence = new RegExp(`^ {0,3}${fence[0]}{${fence.length},}\\s*$`);
+      const lang = escapeHtml(info.trim());
       const codeLines = [];
       i += 1;
-      while (i < lines.length && !lines[i].trim().startsWith('```')) {
+      while (i < lines.length && !closeFence.test(lines[i])) {
         codeLines.push(escapeHtml(lines[i]));
         i += 1;
       }
@@ -99,7 +104,16 @@ export function renderMarkdownToSanitizedHtml(markdown = '') {
     const headingMatch = line.match(/^(#{1,4})\s+(.*)$/);
     if (headingMatch) {
       const level = headingMatch[1].length;
-      out.push(`<h${level}>${formatInlineMarkdown(headingMatch[2].trim())}</h${level}>`);
+      const title = headingMatch[2].trim();
+      let attribute = '';
+      if (level > 1) {
+        const baseId = title.toLowerCase().replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-') || 'section';
+        let id = baseId;
+        for (let suffix = 1; headingIds.has(id); suffix += 1) id = `${baseId}-${suffix}`;
+        headingIds.add(id);
+        attribute = ` id="${id}"`;
+      }
+      out.push(`<h${level}${attribute}>${formatInlineMarkdown(title)}</h${level}>`);
       i += 1;
       continue;
     }
@@ -171,7 +185,7 @@ export function renderMarkdownToSanitizedHtml(markdown = '') {
     while (
       i < lines.length &&
       lines[i].trim() &&
-      !lines[i].trim().startsWith('```') &&
+      !/^ {0,3}(?:`{3,}|~{3,})/.test(lines[i]) &&
       !/^#{1,4}\s+/.test(lines[i]) &&
       !/^\s*[-*]\s+/.test(lines[i]) &&
       !/^\s*\d+\.\s+/.test(lines[i]) &&
@@ -261,7 +275,8 @@ export function renderStandaloneDocsHtml({
       }
       h1, h2, h3, h4 { color: #09090b; line-height: 1.3; margin-top: 1.6em; margin-bottom: 0.6em; }
       h1 { font-size: 2rem; margin-top: 0; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
-      h2 { font-size: 1.35rem; }
+      h2 { font-size: 1.35rem; scroll-margin-top: 1rem; }
+      h2:target, h3:target, h4:target { text-decoration: underline; text-underline-offset: 4px; }
       h3 { font-size: 1.1rem; }
       p { margin: 0.85em 0; color: #1e293b; }
       a { color: var(--accent); text-decoration: none; }

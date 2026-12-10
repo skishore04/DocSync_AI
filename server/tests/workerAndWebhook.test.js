@@ -234,6 +234,13 @@ test('Zero-Data-Retention schema invariant: SyncJob excludes doc bodies and Repo
   assert.equal(Repository.schema.paths.targetDocPath.defaultValue, 'documentations/PROJECT_DOCS.md');
 });
 
+function mockProjectDocumentationPart(options) {
+  const prompt = JSON.parse(options.body).messages[1].content;
+  return Array.from(prompt.matchAll(/^## (.+)$/gm), ([, heading]) =>
+    `## ${heading}\n\nDetails from the billing API source files.`
+  ).join('\n\n');
+}
+
 test('processDocSyncJob executes INIT_DOCS bootstrap and commits both .md and .html to a PR branch', async (t) => {
   const prevGeminiKey = env.geminiApiKey;
   env.geminiApiKey = '';
@@ -272,6 +279,7 @@ test('processDocSyncJob executes INIT_DOCS bootstrap and commits both .md and .h
   t.mock.method(User, 'findById', () => ({ select: async () => fakeUser }));
 
   let committedTreePaths = [];
+  let committedFiles = [];
   t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
     const u = decodeURIComponent(String(url));
     const method = (options.method || 'GET').toUpperCase();
@@ -285,7 +293,7 @@ test('processDocSyncJob executes INIT_DOCS bootstrap and commits both .md and .h
                 content: JSON.stringify({
                   driftScore: 100,
                   driftSummary: '- Documented billing API overview and endpoints',
-                  updatedMarkdown: '# Billing API\n\n## Overview\nInitial generated docs.',
+                  updatedMarkdown: mockProjectDocumentationPart(options),
                 }),
               },
             },
@@ -347,6 +355,7 @@ test('processDocSyncJob executes INIT_DOCS bootstrap and commits both .md and .h
     if (u.includes('/git/trees') && method === 'POST') {
       const parsed = JSON.parse(options.body);
       committedTreePaths = parsed.tree.map((tEntry) => tEntry.path);
+      committedFiles = parsed.tree;
       return new Response(JSON.stringify({ sha: 'new-tree-222' }), {
         status: 201,
         headers: { 'Content-Type': 'application/json' },
@@ -400,6 +409,8 @@ test('processDocSyncJob executes INIT_DOCS bootstrap and commits both .md and .h
     assert.ok(fakeSyncJob.branchName.startsWith('docs/init-documentation-'));
     assert.equal(fakeSyncJob.originalDoc, undefined);
     assert.equal(fakeSyncJob.suggestedDoc, undefined);
+    assert.match(committedFiles[0].content, /## Project overview[\s\S]*## Contents[\s\S]*## System architecture[\s\S]*## How it works end to end/);
+    assert.match(committedFiles[1].content, /href="#how-it-works-end-to-end"[\s\S]*id="how-it-works-end-to-end"/);
     assert.deepEqual(committedTreePaths, [
       'documentations/PROJECT_DOCS.md',
       'documentations/PROJECT_DOCS.html',
@@ -459,7 +470,7 @@ test('processDocSyncJob COMMIT_SYNC falls back to INIT_DOCS when documentations/
                 content: JSON.stringify({
                   driftScore: 100,
                   driftSummary: '- Initialized docs on fallback',
-                  updatedMarkdown: '# Billing API\n\nBootstrapped.',
+                  updatedMarkdown: mockProjectDocumentationPart(options),
                 }),
               },
             },

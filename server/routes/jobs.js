@@ -56,16 +56,14 @@ async function streamJobDocsFromGitHub(job, repo, token) {
   }
 
   try {
-    if (job.jobType !== 'INIT_DOCS') {
-      const baseDoc = await fetchTargetDocument({
-        owner: repo.owner,
-        repoName: repo.repoName,
-        targetDocPath,
-        ref: defaultBranch,
-        token,
-      });
-      originalDoc = baseDoc.content || '';
-    }
+    const baseDoc = await fetchTargetDocument({
+      owner: repo.owner,
+      repoName: repo.repoName,
+      targetDocPath,
+      ref: job.jobType === 'INIT_DOCS' ? job.commitSha || defaultBranch : defaultBranch,
+      token,
+    });
+    originalDoc = baseDoc.content || '';
 
     if (job.branchName) {
       const prDoc = await fetchTargetDocument({
@@ -369,23 +367,20 @@ router.put('/:id', async (req, res, next) => {
       token,
     });
 
-    let originalDoc = '';
-    if (job.jobType !== 'INIT_DOCS') {
-      const baseDoc = await fetchTargetDocument({
-        owner: repo.owner,
-        repoName: repo.repoName,
-        targetDocPath,
-        ref: repo.defaultBranch || 'main',
-        token,
-      }).catch(() => ({ content: '' }));
-      originalDoc = baseDoc.content || '';
-    }
+    const defaultBranch = repo.defaultBranch || 'main';
+    const baseDoc = await fetchTargetDocument({
+      owner: repo.owner,
+      repoName: repo.repoName,
+      targetDocPath,
+      ref: job.jobType === 'INIT_DOCS' ? job.commitSha || defaultBranch : defaultBranch,
+      token,
+    }).catch(() => ({ content: '' }));
 
     return res.json({
       commitSha: commitResult.commitSha,
       job: {
         ...job,
-        originalDoc,
+        originalDoc: baseDoc.content || '',
         suggestedDoc: input.suggestedDoc,
         streamedFromGitHub: true,
       },

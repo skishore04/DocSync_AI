@@ -1,5 +1,5 @@
 import { marked } from 'marked';
-import DOMPurify from 'dompurify';
+import { renderSanitizedDocHtml } from './markdownHelper.js';
 import html2pdf from 'html2pdf.js';
 import { saveAs } from 'file-saver';
 import {
@@ -35,16 +35,6 @@ export function buildExportFilename({ repoName = 'repository', commitSha = '', e
   return `${safeRepo}-docs-${shortSha}.${extension}`;
 }
 
-function renderSanitizedBodyHtml(markdown = '') {
-  const parsed = marked.parse(String(markdown || ''), {
-    gfm: true,
-    breaks: false,
-  });
-  return DOMPurify.sanitize(parsed, {
-    USE_PROFILES: { html: true },
-  });
-}
-
 function buildMetadataHeaderHtml({ repoName, branchName, commitSha, targetDocPath }) {
   const shortSha = String(commitSha || '').slice(0, 7);
   const generatedAt = new Date().toLocaleString();
@@ -70,7 +60,7 @@ export async function exportAsHtml({
   branchName = 'main',
   targetDocPath = 'documentations/PROJECT_DOCS.md',
 }) {
-  const sanitizedBody = renderSanitizedBodyHtml(markdown);
+  const sanitizedBody = renderSanitizedDocHtml(markdown, { headingAnchors: true });
   const metaHeader = buildMetadataHeaderHtml({ repoName, branchName, commitSha, targetDocPath });
 
   const standaloneHtml = `<!doctype html>
@@ -164,7 +154,7 @@ export async function exportAsPdf({
   branchName = 'main',
   targetDocPath = 'documentations/PROJECT_DOCS.md',
 }) {
-  const sanitizedBody = renderSanitizedBodyHtml(markdown);
+  const sanitizedBody = renderSanitizedDocHtml(markdown);
   const metaHeader = buildMetadataHeaderHtml({ repoName, branchName, commitSha, targetDocPath });
   const filename = buildExportFilename({ repoName, commitSha, extension: 'pdf' });
 

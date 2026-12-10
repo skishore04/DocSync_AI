@@ -10,18 +10,33 @@ export function slugifyHeading(text = '') {
     .replace(/\s+/g, '-');
 }
 
+export function addDocumentHeadingIds(root) {
+  const used = new Set(Array.from(root.querySelectorAll('[id]'), (node) => node.id));
+  for (const heading of root.querySelectorAll('h2, h3, h4, h5, h6')) {
+    if (heading.id) continue;
+    const base = slugifyHeading(heading.textContent) || 'section';
+    let id = base;
+    for (let suffix = 1; used.has(id); suffix += 1) id = `${base}-${suffix}`;
+    heading.id = id;
+    used.add(id);
+  }
+}
+
 /**
  * Converts Markdown to DOMPurify-sanitized HTML for live HTML, PDF, and Word previews.
  */
-export function renderSanitizedDocHtml(markdown = '') {
+export function renderSanitizedDocHtml(markdown = '', { headingAnchors = false } = {}) {
   if (!markdown || !String(markdown).trim()) return '';
   const rawHtml = marked.parse(String(markdown), {
     gfm: true,
     breaks: false,
   });
-  return DOMPurify.sanitize(rawHtml, {
-    USE_PROFILES: { html: true },
-  });
+  const html = DOMPurify.sanitize(rawHtml, { USE_PROFILES: { html: true } });
+  if (!headingAnchors) return html;
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  addDocumentHeadingIds(template.content);
+  return template.innerHTML;
 }
 
 /**
