@@ -70,7 +70,7 @@ The project relies on modern JavaScript (ESM modules) across both client and ser
 - **BullMQ & ioredis (`server/queues/docSyncQueue.js`, `server/config/redis.js`)**: Manages asynchronous, rate-limited background job queues backed by Redis to process documentation synchronization runs.
 - **@octokit/rest (`server/services/githubService.js`)**: Interfaces directly with GitHub REST APIs to fetch commit diffs, inspect repository trees, open pull requests, and manage merge operations.
 - **Google GenAI SDK & OpenAI (`server/services/aiService.js`)**: Provides multi-provider LLM integrations (Google Gemini as primary, OpenAI as fallback) to analyze documentation drift and synthesize synchronized markdown documentation.
-- **React & Vite (`client/src/`)**: Renders the frontend management dashboard, providing side-by-side diff viewers (`react-diff-viewer-continued`), markdown rendering (`marked`), and document exporters (`docx`, `html2pdf.js`).
+- **React & Vite (`client/src/`)**: Renders the frontend management dashboard using a clean layout, providing side-by-side diff viewers (`react-diff-viewer-continued`), markdown rendering (`marked`), and document exporters (`docx`, `html2pdf.js`).
 
 ### Entry Points and Module Wiring
 
